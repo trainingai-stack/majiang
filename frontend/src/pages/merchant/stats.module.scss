@@ -1,0 +1,116 @@
+.stats-page {
+  min-height: 100vh;
+  background: #f5f5f5;
+}
+
+.stats-page .overview {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 60px 40px;
+  text-align: center;
+}
+
+.stats-page .overview-title {
+  font-size: 28px;
+  color: rgba(255, 255, 255, 0.8);
+  margin-bottom: 16px;
+}
+
+.stats-page .overview-value {
+  font-size: 56px;
+  font-weight: bold;
+  color: #fff;
+}
+
+.stats-page .stats-grid {
+  display: flex;
+  background: #fff;
+  margin: -30px 20px 20px;
+  border-radius: 16px;
+  padding: 30px 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.stats-page .stat-card {
+  flex: 1;
+  text-align: center;
+}
+
+.stats-page .stat-value {
+  font-size: 40px;
+  font-weight: bold;
+  color: #333;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.stats-page .stat-label {
+  font-size: 24px;
+  color: #999;
+}
+
+.stats-page .section {
+  background: #fff;
+  margin: 20px;
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.stats-page .section-title {
+  font-size: 30px;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 20px;
+}
+
+.stats-page .room-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.stats-page .room-item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stats-page .room-info {
+  display: flex;
+  justify-content: space-between;
+}
+
+.stats-page .room-name {
+  font-size: 28px;
+  color: #333;
+}
+
+.stats-page .room-rate {
+  font-size: 28px;
+  color: #1890ff;
+  font-weight: bold;
+}
+
+.stats-page .progress-bar {
+  height: 12px;
+  background: #f0f0f0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.stats-page .progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+  border-radius: 6px;
+}
+
+.stats-page .empty-tip {
+  text-align: center;
+  padding: 40px 0;
+  color: #999;
+}
+
+.stats-page .loading {
+  text-align: center;
+  padding: 100px 0;
+  color: #999;
+}

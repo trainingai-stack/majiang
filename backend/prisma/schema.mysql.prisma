@@ -1,0 +1,295 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String    @id @default(uuid())
+  phone           String    @unique
+  password        String?
+  nickname        String?
+  avatar          String?
+  gender          String?
+  age             Int?
+  region          String?
+  bio             String?
+  realName        String?
+  idCard          String?   @unique
+  isVerified      Boolean   @default(false)
+  isAvatarVerified Boolean  @default(false)
+  role            String    @default("USER")
+  creditScore     Int       @default(100)
+  gamePreference  String?
+  skillLevel      String    @default("BEGINNER")
+  personalityTags String?
+  
+  totalGames      Int       @default(0)
+  winCount        Int       @default(0)
+  totalScore      Int       @default(0)
+  
+  openid          String?   @unique
+  unionid         String?
+  platform        String?
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  merchant        Merchant?
+  rooms           Room[]
+  games           GameParticipant[]
+  createdGames    Game[]              @relation("GameCreator")
+  reviews         Review[]            @relation("UserReviews")
+  receivedReviews Review[]            @relation("ReviewReceiver")
+  blacklistOwner  Blacklist[]         @relation("BlacklistOwner")
+  blacklistTarget Blacklist[]         @relation("BlacklistTarget")
+  orders          Order[]
+  matchingPool    MatchingPool[]
+  merchantReviews MerchantReview[]
+}
+
+model Merchant {
+  id              String    @id @default(uuid())
+  userId          String    @unique
+  user            User      @relation(fields: [userId], references: [id])
+  
+  name            String
+  logo            String?
+  description     String?
+  images          String?
+  address         String
+  latitude        Float?
+  longitude       Float?
+  phone           String?
+  businessHours   String?
+  status          String    @default("PENDING")
+  
+  rating          Float     @default(0)
+  reviewCount     Int       @default(0)
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  rooms           Room[]
+  orders          Order[]
+  reviews         MerchantReview[]
+}
+
+model Room {
+  id              String    @id @default(uuid())
+  merchantId      String
+  merchant        Merchant  @relation(fields: [merchantId], references: [id])
+  
+  name            String
+  description     String?
+  images          String?
+  capacity        Int       @default(4)
+  facilities      String?
+  hourlyPrice     Float?
+  sessionPrice    Float?
+  status          String    @default("AVAILABLE")
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  orders          Order[]
+  timeSlots       TimeSlot[]
+}
+
+model TimeSlot {
+  id              String    @id @default(uuid())
+  roomId          String
+  room            Room      @relation(fields: [roomId], references: [id])
+  
+  date            DateTime
+  startTime       String
+  endTime         String
+  status          String    @default("AVAILABLE")
+  price           Float
+  
+  order           Order?    @relation(fields: [orderId], references: [id])
+  orderId         String?   @unique
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  @@unique([roomId, date, startTime, endTime])
+}
+
+model Game {
+  id              String    @id @default(uuid())
+  creatorId       String
+  creator         User      @relation("GameCreator", fields: [creatorId], references: [id])
+  
+  title           String
+  description     String?
+  gameType        String
+  maxPlayers      Int       @default(4)
+  currentPlayers  Int       @default(1)
+  isPrivate       Boolean   @default(false)
+  
+  location        String?
+  latitude        Float?
+  longitude       Float?
+  roomId          String?
+  merchantId      String?
+  
+  scheduledTime   DateTime
+  duration        Int       @default(4)
+  
+  deposit         Float?
+  fee             Float?
+  
+  status          String    @default("PENDING")
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  participants    GameParticipant[]
+  reviews         Review[]
+}
+
+model GameParticipant {
+  id              String    @id @default(uuid())
+  gameId          String
+  game            Game      @relation(fields: [gameId], references: [id])
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+  
+  isCreator       Boolean   @default(false)
+  isReady         Boolean   @default(false)
+  joinedAt        DateTime  @default(now())
+  
+  @@unique([gameId, userId])
+}
+
+model Review {
+  id              String    @id @default(uuid())
+  gameId          String
+  game            Game      @relation(fields: [gameId], references: [id])
+  reviewerId      String
+  user            User      @relation("UserReviews", fields: [reviewerId], references: [id])
+  receiverId      String
+  receiver        User      @relation("ReviewReceiver", fields: [receiverId], references: [id])
+  
+  rating          Int
+  tags            String?
+  comment         String?
+  
+  createdAt       DateTime  @default(now())
+}
+
+model Blacklist {
+  id              String    @id @default(uuid())
+  ownerId         String
+  owner           User      @relation("BlacklistOwner", fields: [ownerId], references: [id])
+  targetId        String
+  target          User      @relation("BlacklistTarget", fields: [targetId], references: [id])
+  
+  reason          String?
+  createdAt       DateTime  @default(now())
+  
+  @@unique([ownerId, targetId])
+}
+
+model Order {
+  id              String    @id @default(uuid())
+  orderNo         String    @unique
+  
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+  merchantId      String
+  merchant        Merchant  @relation(fields: [merchantId], references: [id])
+  roomId          String?
+  room            Room?     @relation(fields: [roomId], references: [id])
+  timeSlotId      String?   @unique
+  timeSlot        TimeSlot? @relation(fields: [timeSlotId], references: [id])
+  
+  scheduledDate   DateTime
+  startTime       String
+  endTime         String
+  duration        Int
+  
+  originalPrice   Float
+  discountAmount  Float     @default(0)
+  finalPrice      Float
+  deposit         Float?
+  
+  status          String    @default("PENDING_PAYMENT")
+  checkinCode     String?
+  checkedInAt     DateTime?
+  
+  remark          String?
+  
+  payment         Payment?
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Payment {
+  id              String    @id @default(uuid())
+  orderId         String    @unique
+  order           Order     @relation(fields: [orderId], references: [id])
+  
+  paymentNo       String    @unique
+  amount          Float
+  method          String
+  status          String    @default("PENDING")
+  
+  paidAt          DateTime?
+  refundedAt      DateTime?
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model MatchingPool {
+  id              String    @id @default(uuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+  
+  matchType       String
+  
+  gameType        String?
+  provinceCode    String?
+  cityCode        String?
+  districtCode    String?
+  
+  gender          String?
+  skillLevel      String?
+  personalityTags String?
+  
+  status          String    @default("PENDING")
+  matchedWith     String?
+  matchedAt       DateTime?
+  expiresAt       DateTime
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model MerchantReview {
+  id              String    @id @default(uuid())
+  merchantId      String
+  merchant        Merchant  @relation(fields: [merchantId], references: [id])
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+  orderId         String?
+  
+  rating          Int
+  environmentRating Int?
+  serviceRating    Int?
+  facilityRating   Int?
+  comment         String?
+  images          String?
+  
+  reply           String?
+  repliedAt       DateTime?
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}

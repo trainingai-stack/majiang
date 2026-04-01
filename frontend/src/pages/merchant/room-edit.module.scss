@@ -1,0 +1,175 @@
+.room-edit-page {
+  min-height: 100vh;
+  background: #f5f5f5;
+  padding: 20px;
+}
+
+.room-edit-page .form {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.room-edit-page .form-item {
+  margin-bottom: 24px;
+}
+
+.room-edit-page .form-label {
+  font-size: 28px;
+  color: #333;
+  margin-bottom: 12px;
+  display: block;
+}
+
+.room-edit-page .form-input {
+  width: 100%;
+  height: 80px;
+  background: #f5f5f5;
+  border-radius: 8px;
+  padding: 0 20px;
+  font-size: 28px;
+}
+
+.room-edit-page .capacity-selector {
+  display: flex;
+  gap: 16px;
+}
+
+.room-edit-page .capacity-option {
+  flex: 1;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f5f5;
+  border-radius: 8px;
+  font-size: 28px;
+  color: #666;
+  
+  &.active {
+    background: #e6f7ff;
+    color: #1890ff;
+    border: 2px solid #1890ff;
+  }
+}
+
+.room-edit-page .facility-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.room-edit-page .facility-item {
+  width: calc(25% - 12px);
+  height: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #f5f5f5;
+  border-radius: 16px;
+  border: 2px solid transparent;
+  transition: all 0.2s ease;
+  
+  &.active {
+    background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+    border-color: #0ea5e9;
+  }
+}
+
+.room-edit-page .facility-icon {
+  font-size: 40px;
+  margin-bottom: 8px;
+}
+
+.room-edit-page .facility-label {
+  font-size: 22px;
+  color: #64748b;
+}
+
+.room-edit-page .facility-item.active .facility-label {
+  color: #0369a1;
+  font-weight: 500;
+}
+
+.room-edit-page .image-upload-section {
+  margin-top: 12px;
+}
+
+.room-edit-page .image-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.room-edit-page .image-item {
+  width: 160px;
+  height: 160px;
+  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+}
+
+.room-edit-page .room-image {
+  width: 100%;
+  height: 100%;
+}
+
+.room-edit-page .remove-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 40px;
+  height: 40px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: bold;
+}
+
+.room-edit-page .add-btn {
+  background: #f5f5f5;
+  border: 2px dashed #ddd;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.room-edit-page .add-icon {
+  font-size: 48px;
+  color: #999;
+  line-height: 1;
+}
+
+.room-edit-page .add-text {
+  font-size: 22px;
+  color: #999;
+  margin-top: 8px;
+}
+
+.room-edit-page .image-tip {
+  font-size: 22px;
+  color: #999;
+  margin-top: 12px;
+  display: block;
+}
+
+.room-edit-page .form-actions {
+  margin-top: 40px;
+  padding: 0 20px;
+}
+
+.room-edit-page .submit-btn {
+  width: 100%;
+  height: 96px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  font-size: 32px;
+  border-radius: 48px;
+}

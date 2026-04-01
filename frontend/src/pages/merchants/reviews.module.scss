@@ -1,0 +1,149 @@
+.reviews-page {
+  min-height: 100vh;
+  background: #f5f5f5;
+  padding-bottom: 40px;
+}
+
+.reviews-page .header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 40px 30px;
+  color: #fff;
+}
+
+.reviews-page .header .title {
+  font-size: 32px;
+  font-weight: bold;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.reviews-page .header .count {
+  font-size: 24px;
+  opacity: 0.8;
+}
+
+.reviews-page .review-list {
+  padding: 20px;
+}
+
+.reviews-page .review-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+}
+
+.reviews-page .review-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.reviews-page .user-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.reviews-page .user-avatar {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+}
+
+.reviews-page .user-name {
+  font-size: 28px;
+  font-weight: 500;
+  color: #333;
+}
+
+.reviews-page .review-time {
+  font-size: 22px;
+  color: #999;
+}
+
+.reviews-page .rating-section {
+  padding: 16px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.reviews-page .rating-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.reviews-page .rating-label {
+  font-size: 24px;
+  color: #666;
+  width: 120px;
+}
+
+.reviews-page .stars {
+  display: flex;
+  gap: 4px;
+}
+
+.reviews-page .star {
+  font-size: 28px;
+  color: #e0e0e0;
+}
+
+.reviews-page .star.active {
+  color: #fbbf24;
+}
+
+.reviews-page .comment-section {
+  padding: 16px 0;
+}
+
+.reviews-page .comment-text {
+  font-size: 26px;
+  color: #333;
+  line-height: 1.6;
+}
+
+.reviews-page .reply-section {
+  background: #f9f9f9;
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 12px;
+}
+
+.reviews-page .reply-label {
+  font-size: 24px;
+  color: #667eea;
+  font-weight: 500;
+}
+
+.reviews-page .reply-text {
+  font-size: 24px;
+  color: #666;
+  margin-top: 8px;
+  display: block;
+}
+
+.reviews-page .empty-state {
+  text-align: center;
+  padding: 100px 40px;
+}
+
+.reviews-page .empty-icon {
+  font-size: 100px;
+  display: block;
+  margin-bottom: 20px;
+}
+
+.reviews-page .empty-text {
+  font-size: 28px;
+  color: #999;
+}
+
+.reviews-page .loading {
+  text-align: center;
+  padding: 100px 0;
+  color: #999;
+  font-size: 28px;
+}

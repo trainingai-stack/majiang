@@ -1,0 +1,97 @@
+.settings-page {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  padding-bottom: 40px;
+}
+
+.page-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 40px 32px;
+  position: relative;
+  overflow: hidden;
+  
+  &::before {
+    content: '';
+    position: absolute;
+    width: 200px;
+    height: 200px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    top: -80px;
+    right: -40px;
+  }
+  
+  &::after {
+    content: '';
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    bottom: 10px;
+    left: -30px;
+  }
+}
+
+.page-title {
+  font-size: 44px;
+  font-weight: 800;
+  color: #fff;
+  text-align: center;
+  position: relative;
+  z-index: 2;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.settings-list {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.setting-section {
+  background: #fff;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+}
+
+.setting-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 32px 28px;
+  border-bottom: 1px solid #f1f5f9;
+  
+  &:last-child {
+    border-bottom: none;
+  }
+  
+  &:active {
+    background: #f8fafc;
+  }
+}
+
+.setting-text {
+  font-size: 30px;
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.setting-arrow {
+  font-size: 28px;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.version-info {
+  text-align: center;
+  padding: 40px 0;
+}
+
+.version-text {
+  font-size: 26px;
+  color: #94a3b8;
+  font-weight: 500;
+}

@@ -1,0 +1,140 @@
+.apply-page {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  padding-bottom: 60px;
+}
+
+.apply-page .page-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 40px 32px 60px;
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  
+  &::before {
+    content: '';
+    position: absolute;
+    width: 200px;
+    height: 200px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    top: -80px;
+    right: -40px;
+  }
+  
+  &::after {
+    content: '';
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    bottom: 10px;
+    left: -30px;
+  }
+}
+
+.apply-page .page-title {
+  font-size: 44px;
+  font-weight: 800;
+  color: #fff;
+  position: relative;
+  z-index: 2;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  margin-bottom: 12px;
+}
+
+.apply-page .page-subtitle {
+  font-size: 26px;
+  color: rgba(255, 255, 255, 0.9);
+  position: relative;
+  z-index: 2;
+  font-weight: 500;
+}
+
+.apply-page .form-section {
+  margin: 24px;
+  margin-bottom: 0;
+}
+
+.apply-page .section-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 16px;
+  padding: 0 4px;
+}
+
+.apply-page .form-group {
+  background: #fff;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+}
+
+.apply-page .form-item {
+  padding: 32px 28px;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.apply-page .label {
+  font-size: 26px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.apply-page .input {
+  font-size: 30px;
+  color: #1e293b;
+  font-weight: 500;
+  
+  &::placeholder {
+    color: #cbd5e1;
+  }
+  
+  &.textarea {
+    min-height: 80px;
+    display: flex;
+    align-items: flex-start;
+  }
+}
+
+.apply-page .tips-section {
+  margin: 32px 24px;
+  padding: 24px;
+  background: rgba(102, 126, 234, 0.08);
+  border-radius: 16px;
+}
+
+.apply-page .tips-text {
+  font-size: 24px;
+  color: #667eea;
+  line-height: 1.6;
+  font-weight: 500;
+}
+
+.apply-page .submit-section {
+  padding: 24px;
+}
+
+.apply-page .submit-btn {
+  width: 100%;
+  padding: 32px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 60px;
+  font-size: 32px;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 8px 32px rgba(102, 126, 234, 0.4);
+  border: none;
+}

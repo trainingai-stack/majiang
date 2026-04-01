@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: majiang-backend
+    restart: always
+    ports:
+      - "8721:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - DATABASE_URL=file:/app/data/prod.db
+      - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-change-in-production}
+      - JWT_EXPIRES_IN=7d
+    volumes:
+      - backend_uploads:/app/uploads
+      - backend_data:/app/data
+    networks:
+      - majiang-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: majiang-frontend
+    restart: always
+    ports:
+      - "8787:80"
+    depends_on:
+      - backend
+    networks:
+      - majiang-network
+
+volumes:
+  backend_uploads:
+  backend_data:
+
+networks:
+  majiang-network:
+    driver: bridge

@@ -1,0 +1,78 @@
+// Taro Button 组件强制居中修复
+// 修复所有 Button 组件的文字错位问题
+
+// 强制按钮容器使用 flex 布局
+.taro-button,
+button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  position: relative;
+}
+
+// 强制按钮内部所有层级都居中
+.taro-button button,
+.taro-button-core,
+.taro-button-core button,
+.taro-button__inner,
+.taro-button__content,
+.taro-button__text,
+.taro-button__loading,
+.taro-button__loading-text {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  line-height: normal !important;
+  height: 100% !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+// 重置按钮内的行高
+.taro-button span,
+.taro-button text,
+.taro-button-core span,
+.taro-button-core text,
+button span,
+button text {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  line-height: normal !important;
+  height: auto !important;
+}
+
+// 修复 loading 状态下的布局
+.taro-button__loading-container {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px;
+}
+
+.taro-button__loading-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+// 覆盖所有可能影响居中的内联样式
+.taro-button,
+.taro-button *,
+.taro-button-core,
+.taro-button-core *,
+button,
+button * {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+}

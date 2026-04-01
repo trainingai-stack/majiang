@@ -1,0 +1,182 @@
+.review-page {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  padding-bottom: 120px;
+}
+
+.review-page .page-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 40px 32px;
+  text-align: center;
+}
+
+.review-page .page-title {
+  font-size: 44px;
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 12px;
+  display: block;
+}
+
+.review-page .game-title {
+  font-size: 28px;
+  color: rgba(255, 255, 255, 0.9);
+  display: block;
+}
+
+.review-page .loading {
+  text-align: center;
+  padding: 100px 0;
+  color: #94a3b8;
+  font-size: 28px;
+}
+
+.review-page .empty-state {
+  text-align: center;
+  padding: 100px 40px;
+  color: #94a3b8;
+  font-size: 28px;
+}
+
+.review-page .section {
+  margin: 24px;
+  background: #fff;
+  border-radius: 24px;
+  padding: 28px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+}
+
+.review-page .section-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 20px;
+}
+
+.review-page .review-card {
+  background: #f8fafc;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 16px;
+  
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.review-page .player-review {
+  .player-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  
+  .player-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 28px;
+    font-weight: 700;
+  }
+  
+  .player-name {
+    font-size: 30px;
+    font-weight: 700;
+    color: #1e293b;
+  }
+}
+
+.review-page .rating-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.review-page .rating-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.review-page .rating-label {
+  font-size: 26px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.review-page .stars {
+  display: flex;
+  gap: 8px;
+}
+
+.review-page .star {
+  font-size: 36px;
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: all 0.2s;
+  
+  &.active {
+    color: #fbbf24;
+  }
+}
+
+.review-page .comment-input {
+  width: 100%;
+  min-height: 100px;
+  background: #fff;
+  border: 2px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 20px;
+  font-size: 28px;
+  color: #1e293b;
+  box-sizing: border-box;
+  margin-top: 16px;
+  
+  &:focus {
+    border-color: #667eea;
+  }
+}
+
+.review-page .tips-section {
+  margin: 24px;
+  padding: 20px;
+  background: rgba(102, 126, 234, 0.08);
+  border-radius: 16px;
+}
+
+.review-page .tips-text {
+  font-size: 24px;
+  color: #667eea;
+  line-height: 1.6;
+}
+
+.review-page .action-section {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 24px;
+  background: #fff;
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.06);
+}
+
+.review-page .submit-btn {
+  width: 100%;
+  padding: 32px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  font-size: 32px;
+  font-weight: 700;
+  border-radius: 60px;
+  border: none;
+  box-shadow: 0 8px 32px rgba(102, 126, 234, 0.4);
+}

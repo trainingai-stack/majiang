@@ -1,0 +1,162 @@
+.merchant-orders-page {
+  min-height: 100vh;
+  background: #f5f5f5;
+}
+
+.merchant-orders-page .tabs {
+  display: flex;
+  background: #fff;
+  border-bottom: 1px solid #eee;
+}
+
+.merchant-orders-page .tab-item {
+  flex: 1;
+  text-align: center;
+  padding: 24px 0;
+  font-size: 28px;
+  color: #666;
+  position: relative;
+  
+  &.active {
+    color: #1890ff;
+    font-weight: bold;
+    
+    &::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40px;
+      height: 4px;
+      background: #1890ff;
+      border-radius: 2px;
+    }
+  }
+}
+
+.merchant-orders-page .order-list {
+  padding: 20px;
+}
+
+.merchant-orders-page .order-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.merchant-orders-page .order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.merchant-orders-page .user-info {
+  display: flex;
+  align-items: center;
+}
+
+.merchant-orders-page .avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 28px;
+  margin-right: 16px;
+}
+
+.merchant-orders-page .info {
+  display: flex;
+  flex-direction: column;
+}
+
+.merchant-orders-page .nickname {
+  font-size: 28px;
+  color: #333;
+}
+
+.merchant-orders-page .phone {
+  font-size: 24px;
+  color: #999;
+}
+
+.merchant-orders-page .order-status {
+  font-size: 22px;
+  padding: 4px 12px;
+  border-radius: 4px;
+}
+
+.merchant-orders-page .status-pending_payment { background: #fff1f0; color: #ff4d4f; }
+.merchant-orders-page .status-pending_checkin { background: #fff7e6; color: #fa8c16; }
+.merchant-orders-page .status-ongoing { background: #e6f7ff; color: #1890ff; }
+.merchant-orders-page .status-completed { background: #f6ffed; color: #52c41a; }
+.merchant-orders-page .status-cancelled { background: #f5f5f5; color: #999; }
+
+.merchant-orders-page .order-info {
+  margin-bottom: 16px;
+}
+
+.merchant-orders-page .info-row {
+  display: flex;
+  font-size: 26px;
+  margin-bottom: 8px;
+}
+
+.merchant-orders-page .info-label {
+  color: #999;
+}
+
+.merchant-orders-page .info-value {
+  color: #333;
+  
+  &.price {
+    color: #ff4d4f;
+    font-weight: bold;
+  }
+}
+
+.merchant-orders-page .order-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 16px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.merchant-orders-page .action-btn {
+  padding: 12px 32px;
+  border-radius: 40px;
+  font-size: 26px;
+}
+
+.merchant-orders-page .btn-primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+}
+
+.merchant-orders-page .loading {
+  text-align: center;
+  padding: 60px 0;
+  color: #999;
+}
+
+.merchant-orders-page .empty-state {
+  text-align: center;
+  padding: 100px 0;
+}
+
+.merchant-orders-page .empty-icon {
+  font-size: 100px;
+  display: block;
+  margin-bottom: 20px;
+}
+
+.merchant-orders-page .empty-text {
+  font-size: 28px;
+  color: #999;
+}
