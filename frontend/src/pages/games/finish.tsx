@@ -1,4 +1,4 @@
-import { View, Text, Button } from '@tarojs/components'
+import { View, Text, Button, Input } from '@tarojs/components'
 import Taro, { useRouter, useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 import { Game } from '../../types'
@@ -10,6 +10,7 @@ export default function GameFinishPage() {
   const [game, setGame] = useState<Game | null>(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
+  const [scores, setScores] = useState<Record<string, string>>({})
 
   useDidShow(() => {
     if (router.params.id) {
@@ -22,6 +23,11 @@ export default function GameFinishPage() {
       setLoading(true)
       const res = await api.get<Game>(`/api/games/${id}`)
       setGame(res)
+      const nextScores: Record<string, string> = {}
+      ;(res.participants || []).forEach(participant => {
+        nextScores[participant.id] = String(participant.score || 0)
+      })
+      setScores(nextScores)
     } catch (error) {
       console.error(error)
       Taro.showToast({ title: '加载失败', icon: 'none' })
@@ -42,7 +48,22 @@ export default function GameFinishPage() {
     
     setSubmitting(true)
     try {
-      await api.post(`/api/games/${game.id}/finish`, {})
+      await api.post(`/api/games/${game.id}/finish`, {
+        scores: (game.participants || []).map(participant => ({
+          participantId: participant.id,
+          userId: participant.userId,
+          score: Number(scores[participant.id] || 0),
+          baseScore: Number(scores[participant.id] || 0),
+          bonusScore: 0,
+          penaltyScore: 0,
+          detail: { source: 'finish-page' },
+        })),
+        replayEvents: [{
+          eventType: 'SCORE_CONFIRMED',
+          title: '确认结算分数',
+          detail: '创建者在结束对局页录入每位玩家分数',
+        }],
+      })
       Taro.showToast({ title: '对局已结束', icon: 'success' })
       setTimeout(() => {
         Taro.redirectTo({ url: `/pages/games/review?id=${game.id}` })
@@ -102,6 +123,12 @@ export default function GameFinishPage() {
                 <Text className={styles['participant-name']}>{p.user?.nickname || '未知用户'}</Text>
                 {p.isCreator && <View className={styles.badge}>创建者</View>}
               </View>
+              <Input
+                className={styles['score-input']}
+                type='number'
+                value={scores[p.id] || '0'}
+                onInput={event => setScores(prev => ({ ...prev, [p.id]: event.detail.value }))}
+              />
             </View>
           ))}
         </View>

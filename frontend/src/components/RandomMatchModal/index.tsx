@@ -1,145 +1,217 @@
 import { View, Text, Picker } from '@tarojs/components'
 import Taro from '@tarojs/taro'
-import { useState, useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import api from '../../utils/request'
-import { regions, Region } from '../../data/regions'
+import { defaultPlatformOptionGroups, loadPlatformOptionGroups, PlatformOptionGroups } from '../../utils/platformOptions'
 import styles from './RandomMatchModal.module.scss'
+
+interface MatchRegion {
+  provinceCode?: string
+  cityCode?: string
+  districtCode?: string
+}
 
 interface RandomMatchModalProps {
   visible: boolean
   onClose: () => void
   onSuccess: (gameId: string) => void
   onJoined: () => void
+  matchRegion?: MatchRegion | null
+}
+
+type QuickMode = string
+
+interface HiddenCriteria {
+  gender?: string | null
+  skillLevel?: string | null
+  personalityTags?: string[]
+  playStyleTags?: string[]
+  activeTimeTags?: string[]
+  preferredGameTypes?: string[]
+  lifestyleTags?: string[]
+}
+
+interface QuickModeOption {
+  value: QuickMode
+  title: string
+  desc: string
+  gameType?: string
+  hidden: HiddenCriteria
+}
+
+interface QuickTemplateResponse {
+  id: string
+  name: string
+  quickMode?: string | null
+  title?: string | null
+  gameType?: string | null
+  gender?: string | null
+  skillLevel?: string | null
+  description?: string | null
+  matchDescription?: string | null
+  personalityTags?: string[]
+  playStyleTags?: string[]
+  activeTimeTags?: string[]
+  preferredGameTypes?: string[]
+  lifestyleTags?: string[]
 }
 
 const gameTypes = [
   { value: 'SICHUAN', label: '四川麻将' },
+  { value: 'GUOBIAO', label: '国标麻将' },
   { value: 'GUANGDONG', label: '广东麻将' },
-  { value: 'BEIJING', label: '北京麻将' },
-  { value: 'SHANGHAI', label: '上海麻将' },
-  { value: 'WUHAN', label: '武汉麻将' },
-  { value: 'CHANGSHA', label: '长沙麻将' },
-  { value: 'OTHER', label: '其他' }
+  { value: 'OTHER', label: '其他玩法' }
 ]
 
-export default function RandomMatchModal({ visible, onClose, onSuccess, onJoined }: RandomMatchModalProps) {
+const defaultQuickModes: QuickModeOption[] = [
+  {
+    value: 'familiar',
+    title: '熟人局',
+    desc: '优先匹配好友、靠谱、同区麻友',
+    gameType: 'SICHUAN',
+    hidden: {
+      personalityTags: ['reliable', 'friendly'],
+      preferredGameTypes: ['SICHUAN'],
+      lifestyleTags: ['nearby_only']
+    }
+  },
+  {
+    value: 'newbie',
+    title: '新手局',
+    desc: '节奏慢一点，适合新手和轻松局',
+    gameType: 'SICHUAN',
+    hidden: {
+      skillLevel: 'BEGINNER',
+      personalityTags: ['patient', 'friendly'],
+      playStyleTags: ['slow', 'casual'],
+      preferredGameTypes: ['SICHUAN']
+    }
+  },
+  {
+    value: 'casual',
+    title: '休闲局',
+    desc: '轻松好聊，娱乐为主，不赶节奏',
+    gameType: 'GUOBIAO',
+    hidden: {
+      personalityTags: ['friendly', 'humorous'],
+      playStyleTags: ['casual', 'talkative'],
+      preferredGameTypes: ['GUOBIAO'],
+      lifestyleTags: ['alcohol_ok']
+    }
+  },
+  {
+    value: 'competitive',
+    title: '竞技局',
+    desc: '认真打牌，节奏更快，胜负更明确',
+    gameType: 'GUANGDONG',
+    hidden: {
+      skillLevel: 'EXPERT',
+      playStyleTags: ['competitive', 'fast', 'aggressive'],
+      personalityTags: ['fair'],
+      preferredGameTypes: ['GUANGDONG']
+    }
+  }
+]
+
+export default function RandomMatchModal({ visible, onClose, onSuccess, onJoined, matchRegion }: RandomMatchModalProps) {
+  const [quickMode, setQuickMode] = useState<QuickMode>('familiar')
+  const [quickModes, setQuickModes] = useState<QuickModeOption[]>(defaultQuickModes)
   const [gameType, setGameType] = useState(gameTypes[0].value)
   const [gameTypeIndex, setGameTypeIndex] = useState(0)
-  const [provinceCode, setProvinceCode] = useState(regions[0]?.code || '')
-  const [cityCode, setCityCode] = useState(regions[0]?.children?.[0]?.code || '')
-  const [districtCode, setDistrictCode] = useState(regions[0]?.children?.[0]?.children?.[0]?.code || '')
-  const [regionIndex, setRegionIndex] = useState([0, 0, 0])
   const [loading, setLoading] = useState(false)
+  const submittingRef = useRef(false)
+  const [optionGroups, setOptionGroups] = useState(defaultPlatformOptionGroups)
 
   useEffect(() => {
     if (visible) {
-      loadUserProfile()
+      loadModalData()
     }
   }, [visible])
 
-  const loadUserProfile = async () => {
+  const selectedMode = quickModes.find(item => item.value === quickMode) || quickModes[0]
+  const gameTypeOptions = optionGroups.gameTypes.length ? optionGroups.gameTypes : gameTypes
+
+  const loadModalData = async () => {
+    const groups = await loadPlatformOptionGroups()
+    setOptionGroups(groups)
+    loadQuickTemplates()
+    loadUserProfile(groups)
+  }
+
+  const loadQuickTemplates = async () => {
     try {
-      const res = await api.get<{ user: any }>('/api/users/profile')
-      const user = res.user
-      
-      if (user.gamePreference) {
-        const idx = gameTypes.findIndex(t => t.value === user.gamePreference)
-        if (idx >= 0) {
-          setGameTypeIndex(idx)
-          setGameType(gameTypes[idx].value)
-        }
-      }
-      
-      if (user.region) {
-        const path = findRegionPathByName(user.region)
-        if (path) {
-          setProvinceCode(path.province.code)
-          setCityCode(path.city.code)
-          setDistrictCode(path.district.code)
-          
-          const pIdx = regions.findIndex(p => p.code === path.province.code)
-          if (pIdx >= 0) {
-            const cIdx = regions[pIdx].children?.findIndex(c => c.code === path.city.code) || 0
-            const dIdx = regions[pIdx].children?.[cIdx]?.children?.findIndex(d => d.code === path.district.code) || 0
-            setRegionIndex([pIdx, cIdx, dIdx])
-          }
+      const res = await api.get<{ templates: QuickTemplateResponse[] }>('/api/game-templates/quick', {}, { showError: false })
+      const nextModes = (res.templates || [])
+        .map(mapQuickTemplate)
+        .filter((item): item is QuickModeOption => Boolean(item))
+
+      if (nextModes.length) {
+        setQuickModes(nextModes)
+        if (!nextModes.some(item => item.value === quickMode)) {
+          setQuickMode(nextModes[0].value)
         }
       }
     } catch (error) {
-      console.error(error)
-    }
-  }
-
-  const findRegionPathByName = (regionName: string) => {
-    for (const province of regions) {
-      if (province.children) {
-        for (const city of province.children) {
-          if (city.children) {
-            for (const district of city.children) {
-              if (district.name === regionName || 
-                  district.code === regionName ||
-                  regionName.includes(district.name) ||
-                  `${province.name}${district.name}` === regionName) {
-                return { province, city, district }
-              }
-            }
-          }
-        }
+      setQuickModes(defaultQuickModes)
+      if (!defaultQuickModes.some(item => item.value === quickMode)) {
+        setQuickMode(defaultQuickModes[0].value)
       }
     }
-    return null
   }
 
-  const getRegionRange = () => {
-    const cities = regions[regionIndex[0]]?.children || []
-    const districts = cities[regionIndex[1]]?.children || []
-    
-    return [
-      regions.map(p => p.name),
-      cities.map(c => c.name),
-      districts.map(d => d.name)
-    ]
+  const loadUserProfile = async (groups: PlatformOptionGroups = optionGroups) => {
+    const nextGameTypeOptions = groups.gameTypes.length ? groups.gameTypes : gameTypes
+    try {
+      const res = await api.get<{ user: { gamePreference?: string } }>('/api/users/profile', {}, { showError: false })
+      const preferredGameType = res.user?.gamePreference
+      const nextIndex = nextGameTypeOptions.findIndex(item => item.value === preferredGameType)
+      if (nextIndex >= 0) {
+        setGameTypeIndex(nextIndex)
+        setGameType(nextGameTypeOptions[nextIndex].value)
+      }
+    } catch (error) {
+      const userInfo = Taro.getStorageSync('userInfo') as { gamePreference?: string } | null
+      const nextIndex = nextGameTypeOptions.findIndex(item => item.value === userInfo?.gamePreference)
+      if (nextIndex >= 0) {
+        setGameTypeIndex(nextIndex)
+        setGameType(nextGameTypeOptions[nextIndex].value)
+      }
+    }
   }
 
   const handleGameTypeChange = (e) => {
-    const idx = e.detail.value
-    setGameTypeIndex(idx)
-    setGameType(gameTypes[idx].value)
-  }
-
-  const handleRegionChange = (e) => {
-    const [pIdx, cIdx, dIdx] = e.detail.value
-    setRegionIndex([pIdx, cIdx, dIdx])
-    
-    const province = regions[pIdx]
-    const city = province?.children?.[cIdx]
-    const district = city?.children?.[dIdx]
-    
-    if (province) setProvinceCode(province.code)
-    if (city) setCityCode(city.code)
-    if (district) setDistrictCode(district.code)
+    const nextIndex = Number(e.detail.value)
+    setGameTypeIndex(nextIndex)
+    setGameType(gameTypeOptions[nextIndex].value)
   }
 
   const handleConfirm = async () => {
-    if (!gameType) {
-      Taro.showToast({ title: '请选择麻将种类', icon: 'none' })
-      return
-    }
-    
-    if (!districtCode) {
-      Taro.showToast({ title: '请选择地区', icon: 'none' })
+    if (submittingRef.current) return
+
+    if (!matchRegion?.districtCode) {
+      Taro.showToast({ title: '请先在广场选择区域', icon: 'none' })
       return
     }
 
     try {
+      submittingRef.current = true
       setLoading(true)
-      const res = await api.post<{ matchId: string; gameId?: string; matched: boolean }>('/api/matching/random', {
+      const hidden = selectedMode.hidden || {}
+      const preferredGameTypes = Array.from(new Set([
         gameType,
-        provinceCode,
-        cityCode,
-        districtCode
+        ...(hidden.preferredGameTypes || [])
+      ].filter(Boolean)))
+
+      const res = await api.post<{ matchId: string; gameId?: string; matched: boolean }>('/api/matching/condition', {
+        quickMode,
+        ...hidden,
+        provinceCode: matchRegion.provinceCode,
+        cityCode: matchRegion.cityCode,
+        districtCode: matchRegion.districtCode,
+        gameType,
+        preferredGameTypes
       })
-      
+
       if (res.matched && res.gameId) {
         onSuccess(res.gameId)
       } else {
@@ -152,6 +224,7 @@ export default function RandomMatchModal({ visible, onClose, onSuccess, onJoined
       console.error(error)
       Taro.showToast({ title: '匹配失败', icon: 'none' })
     } finally {
+      submittingRef.current = false
       setLoading(false)
     }
   }
@@ -162,40 +235,38 @@ export default function RandomMatchModal({ visible, onClose, onSuccess, onJoined
     <View className={styles['random-match-overlay']} onClick={onClose}>
       <View className={styles['random-match-container']} onClick={(e) => e.stopPropagation()}>
         <View className={styles['modal-header']}>
-          <Text className={styles['modal-title']}>随机匹配</Text>
+          <Text className={styles['modal-title']}>快速凑局</Text>
           <Text className={styles['modal-close']} onClick={onClose}>×</Text>
         </View>
-        
+
         <View className={styles['modal-body']}>
           <View className={styles['form-item']}>
-            <Text className={styles['form-label']}>麻将种类</Text>
-            <Picker mode='selector' range={gameTypes} rangeKey='label' value={gameTypeIndex} onChange={handleGameTypeChange}>
+            <Text className={styles['form-label']}>麻将类型</Text>
+            <Picker mode='selector' range={gameTypeOptions} rangeKey='label' value={gameTypeIndex} onChange={handleGameTypeChange}>
               <View className={styles['picker-value']}>
-                <Text>{gameTypes[gameTypeIndex]?.label || '请选择'}</Text>
+                <Text>{gameTypeOptions[gameTypeIndex]?.label || '请选择'}</Text>
                 <Text className={styles['picker-arrow']}>›</Text>
               </View>
             </Picker>
           </View>
-          
-          <View className={styles['form-item']}>
-            <Text className={styles['form-label']}>地区</Text>
-            <Picker mode='multiSelector' range={getRegionRange()} value={regionIndex} onChange={handleRegionChange}>
-              <View className={styles['picker-value']}>
-                <Text>
-                  {regions[regionIndex[0]]?.name || '请选择'}
-                  {regions[regionIndex[0]]?.children?.[regionIndex[1]]?.name || ''}
-                  {regions[regionIndex[0]]?.children?.[regionIndex[1]]?.children?.[regionIndex[2]]?.name || ''}
-                </Text>
-                <Text className={styles['picker-arrow']}>›</Text>
+
+          <View className={styles['quick-mode-list']}>
+            {quickModes.map(mode => (
+              <View
+                key={mode.value}
+                className={`${styles['quick-mode']} ${quickMode === mode.value ? styles.active : ''}`}
+                onClick={() => setQuickMode(mode.value)}
+              >
+                <View className={styles['quick-dot']} />
+                <View className={styles['quick-main']}>
+                  <Text className={styles['quick-title']}>{mode.title}</Text>
+                  <Text className={styles['quick-desc']}>{mode.desc}</Text>
+                </View>
               </View>
-            </Picker>
-          </View>
-          
-          <View className={styles['form-tip']}>
-            <Text>将根据您的选择自动匹配相同麻将种类和地区的麻友</Text>
+            ))}
           </View>
         </View>
-        
+
         <View className={styles['modal-footer']}>
           <Text className={styles['btn-cancel']} onClick={onClose}>取消</Text>
           <Text className={`${styles['btn-confirm']} ${loading ? styles.disabled : ''}`} onClick={handleConfirm}>
@@ -205,4 +276,29 @@ export default function RandomMatchModal({ visible, onClose, onSuccess, onJoined
       </View>
     </View>
   )
+}
+
+function mapQuickTemplate(template: QuickTemplateResponse): QuickModeOption | null {
+  const value = template.quickMode || template.id
+  if (!value) return null
+
+  return {
+    value,
+    title: template.name || template.title || '快速局',
+    desc: template.description || template.matchDescription || '按平台模板自动匹配合适麻友',
+    gameType: template.gameType || undefined,
+    hidden: {
+      gender: template.gender || undefined,
+      skillLevel: template.skillLevel || undefined,
+      personalityTags: template.personalityTags || [],
+      playStyleTags: template.playStyleTags || [],
+      activeTimeTags: template.activeTimeTags || [],
+      preferredGameTypes: template.preferredGameTypes?.length
+        ? template.preferredGameTypes
+        : template.gameType
+          ? [template.gameType]
+          : [],
+      lifestyleTags: template.lifestyleTags || []
+    }
+  }
 }

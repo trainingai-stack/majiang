@@ -1,6 +1,6 @@
 export default {
   navigationBarTitleText: '评价管理',
-  navigationBarBackgroundColor: '#667eea',
+  navigationBarBackgroundColor: '#003030',
   navigationBarTextStyle: 'white',
-  backgroundColor: '#f8fafc'
+  backgroundColor: '#f0f0fc'
 }

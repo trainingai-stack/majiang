@@ -1,11 +1,11 @@
 .settings-page {
   min-height: 100vh;
-  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  background: linear-gradient(180deg, #fcfcfc 0%, #e4f0f0 100%);
   padding-bottom: 40px;
 }
 
 .page-header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #003030 0%, #60909c 100%);
   padding: 40px 32px;
   position: relative;
   overflow: hidden;
@@ -62,26 +62,26 @@
   align-items: center;
   justify-content: space-between;
   padding: 32px 28px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #e4f0f0;
   
   &:last-child {
     border-bottom: none;
   }
   
   &:active {
-    background: #f8fafc;
+    background: #fcfcfc;
   }
 }
 
 .setting-text {
   font-size: 30px;
-  color: #1e293b;
+  color: #181818;
   font-weight: 600;
 }
 
 .setting-arrow {
   font-size: 28px;
-  color: #94a3b8;
+  color: #78a8a8;
   font-weight: 500;
 }
 
@@ -92,6 +92,6 @@
 
 .version-text {
   font-size: 26px;
-  color: #94a3b8;
+  color: #78a8a8;
   font-weight: 500;
 }

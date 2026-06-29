@@ -21,6 +21,40 @@ services:
     networks:
       - majiang-network
 
+  im:
+    build:
+      context: ./im
+      dockerfile: Dockerfile
+    container_name: majiang-im
+    restart: always
+    ports:
+      - "${IM_PORT:-8731}:3002"
+    environment:
+      - NODE_ENV=production
+      - PORT=3002
+      - IM_KEY=${IM_KEY:-majiang-local-im-key}
+      - CORS_ORIGIN=${CORS_ORIGIN:-*}
+      - IM_DATABASE_URL=${IM_DATABASE_URL:-postgresql://majiang_im:majiang_im@postgres:5432/majiang_im}
+    depends_on:
+      - postgres
+    networks:
+      - majiang-network
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: majiang-postgres
+    restart: always
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-majiang_im}
+      - POSTGRES_USER=${POSTGRES_USER:-majiang_im}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-majiang_im}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - majiang-network
+
   frontend:
     build:
       context: ./frontend
@@ -37,6 +71,7 @@ services:
 volumes:
   backend_uploads:
   backend_data:
+  postgres_data:
 
 networks:
   majiang-network:

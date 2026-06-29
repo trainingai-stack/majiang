@@ -66,6 +66,7 @@ model Merchant {
   phone           String?
   businessHours   String?
   status          String    @default("PENDING")
+  rejectReason    String?
   
   rating          Float     @default(0)
   reviewCount     Int       @default(0)

@@ -1,8 +1,14 @@
-import { View, Text, Input, Button } from '@tarojs/components'
+import { View, Text, Input, Button, Image } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 import api from '../../utils/request'
 import styles from './shop-edit.module.scss'
+
+const maxShopImages = 6
+
+const parseImageList = (images?: string) => {
+  return (images || '').split(',').map(image => image.trim()).filter(Boolean)
+}
 
 export default function ShopEditPage() {
   const [form, setForm] = useState({
@@ -11,10 +17,14 @@ export default function ShopEditPage() {
     address: '',
     description: '',
     businessHours: '',
-    contactName: ''
+    contactName: '',
+    images: '',
+    logo: ''
   })
+  const [imageList, setImageList] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
 
   useDidShow(() => {
     fetchShopInfo()
@@ -31,8 +41,11 @@ export default function ShopEditPage() {
           address: res.address || '',
           description: res.description || '',
           businessHours: res.businessHours || '',
-          contactName: res.contactName || ''
+          contactName: res.contactName || '',
+          images: res.images || '',
+          logo: res.logo || ''
         })
+        setImageList(parseImageList(res.images || res.logo))
       }
     } catch (error) {
       console.error(error)
@@ -44,6 +57,73 @@ export default function ShopEditPage() {
 
   const handleInputChange = (field: string, value: string) => {
     setForm(prev => ({ ...prev, [field]: value }))
+  }
+
+  const syncImages = (nextImages: string[]) => {
+    setImageList(nextImages)
+    setForm(prev => ({
+      ...prev,
+      images: nextImages.join(','),
+      logo: nextImages[0] || ''
+    }))
+  }
+
+  const handleChooseImage = () => {
+    if (uploading) return
+    if (imageList.length >= maxShopImages) {
+      Taro.showToast({ title: `最多上传${maxShopImages}张`, icon: 'none' })
+      return
+    }
+
+    Taro.chooseImage({
+      count: maxShopImages - imageList.length,
+      sizeType: ['compressed'],
+      sourceType: ['album', 'camera'],
+      success: async (res) => {
+        for (const filePath of res.tempFilePaths) {
+          await uploadImage(filePath)
+        }
+      }
+    })
+  }
+
+  const uploadImage = async (filePath: string) => {
+    setUploading(true)
+    try {
+      Taro.showLoading({ title: '上传中...' })
+      const token = Taro.getStorageSync('token')
+      const res = await Taro.uploadFile({
+        url: `${api.getBaseUrl()}/api/upload?type=merchant-shop`,
+        filePath,
+        name: 'file',
+        header: {
+          Authorization: `Bearer ${token}`
+        }
+      })
+
+      const data = JSON.parse(res.data)
+      if (data.url) {
+        setImageList(prev => {
+          const nextImages = [...prev, data.url].slice(0, maxShopImages)
+          setForm(current => ({
+            ...current,
+            images: nextImages.join(','),
+            logo: nextImages[0] || ''
+          }))
+          return nextImages
+        })
+      }
+    } catch (error) {
+      console.error(error)
+      Taro.showToast({ title: '上传失败', icon: 'none' })
+    } finally {
+      setUploading(false)
+      Taro.hideLoading()
+    }
+  }
+
+  const handleRemoveImage = (index: number) => {
+    syncImages(imageList.filter((_, currentIndex) => currentIndex !== index))
   }
 
   const handleSave = async () => {
@@ -87,6 +167,27 @@ export default function ShopEditPage() {
 
       <View className={styles['form-section']}>
         <View className={styles['form-group']}>
+          <View className={styles['form-item']}>
+            <Text className={styles.label}>店铺照片</Text>
+            <View className={styles['image-upload-section']}>
+              <View className={styles['image-list']}>
+                {imageList.map((img, index) => (
+                  <View key={img} className={styles['image-item']}>
+                    <Image className={styles['shop-image']} src={img} mode='aspectFill' />
+                    {index === 0 ? <Text className={styles['cover-badge']}>门头</Text> : null}
+                    <View className={styles['remove-btn']} onClick={() => handleRemoveImage(index)}>×</View>
+                  </View>
+                ))}
+                {imageList.length < maxShopImages && (
+                  <View className={`${styles['image-item']} ${styles['add-btn']}`} onClick={handleChooseImage}>
+                    <Text className={styles['add-icon']}>+</Text>
+                    <Text className={styles['add-text']}>{uploading ? '上传中' : '上传照片'}</Text>
+                  </View>
+                )}
+              </View>
+              <Text className={styles['image-tip']}>最多上传{maxShopImages}张，第一张作为门头/列表封面</Text>
+            </View>
+          </View>
           <View className={styles['form-item']}>
             <Text className={styles.label}>店铺名称</Text>
             <Input
@@ -155,9 +256,9 @@ export default function ShopEditPage() {
           className={styles['save-btn']}
           onClick={handleSave}
           loading={saving}
-          disabled={saving}
+          disabled={saving || uploading}
         >
-          保存修改
+          {uploading ? '照片上传中' : '保存修改'}
         </Button>
       </View>
     </View>

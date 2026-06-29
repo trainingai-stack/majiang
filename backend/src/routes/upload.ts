@@ -28,7 +28,9 @@ const storage = multer.diskStorage({
 })
 
 const fileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-  const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+  const imageTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+  const voiceTypes = ['audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/aac', 'audio/wav', 'audio/x-wav', 'audio/amr', 'application/octet-stream']
+  const allowedTypes = req.query.type === 'voice' ? voiceTypes : imageTypes
   if (allowedTypes.includes(file.mimetype)) {
     cb(null, true)
   } else {

@@ -120,6 +120,12 @@ export default function MerchantPage() {
         <View className={`${styles['notice-card']} ${styles.error}`}>
           <Text className={styles['notice-icon']}>✕</Text>
           <Text className={styles['notice-text']}>您的入驻申请未通过，请修改后重新提交</Text>
+          {merchant.rejectReason ? (
+            <View className={styles['reject-reason']}>
+              <Text className={styles['reject-label']}>驳回原因</Text>
+              <Text className={styles['reject-text']}>{merchant.rejectReason}</Text>
+            </View>
+          ) : null}
           <View className={styles['retry-btn']} onClick={() => Taro.navigateTo({ url: '/pages/merchant/apply' })}>
             重新申请
           </View>

@@ -63,6 +63,11 @@ export interface User {
   creditScore: number
   gamePreference: GameType
   skillLevel: SkillLevel
+  personalityTags?: string[]
+  playStyleTags?: string[]
+  activeTimeTags?: string[]
+  preferredGameTypes?: string[]
+  lifestyleTags?: string[]
   totalGames: number
   winCount: number
   totalScore: number
@@ -76,6 +81,7 @@ export interface Merchant {
   userId: string
   name: string
   logo: string
+  images?: string
   description: string
   address: string
   latitude: number
@@ -83,6 +89,7 @@ export interface Merchant {
   phone: string
   businessHours: string
   licenseUrl: string
+  rejectReason?: string
   status: MerchantStatus
   rating: number
   reviewCount: number
@@ -101,6 +108,7 @@ export interface Room {
   hourlyPrice: number
   sessionPrice: number
   status: RoomStatus
+  bookingStatus?: 'LOCKED' | null
   description: string
   images: string
   createdAt: string
@@ -137,11 +145,65 @@ export interface Game {
   password: string
   status: GameStatus
   description: string
+  imChannelId?: string
   merchantId?: string
+  merchant?: Partial<Merchant>
+  room?: Partial<Room>
   createdAt: string
   updatedAt: string
   participants?: GameParticipant[]
   chatMessages?: ChatMessage[]
+  security?: GameSecuritySummary
+}
+
+export interface GameSecurityEvent {
+  id: string
+  gameId: string
+  userId?: string
+  eventType: string
+  severity: 'INFO' | 'NOTICE' | 'WARNING' | 'HIGH'
+  title: string
+  detail?: string
+  createdAt: string
+  user?: User
+}
+
+export interface GameSecuritySummary {
+  enabled: boolean
+  statusText: string
+  riskLevel: 'NORMAL' | 'WARNING' | 'HIGH'
+  totalEvents: number
+  warningEvents: number
+  summary: string
+  alerts: GameSecurityEvent[]
+  recentEvents: GameSecurityEvent[]
+}
+
+export interface GameSettlementItem {
+  id: string
+  gameId: string
+  participantId: string
+  userId: string
+  baseScore: number
+  bonusScore: number
+  penaltyScore: number
+  totalScore: number
+  rank?: number
+  isWinner: boolean
+  detail?: Record<string, any> | null
+  user?: Pick<User, 'id' | 'nickname' | 'avatar'>
+}
+
+export interface GameReplayEvent {
+  id: string
+  source: 'security' | 'replay'
+  eventType: string
+  title: string
+  detail?: string
+  userId?: string
+  user?: Pick<User, 'id' | 'nickname' | 'avatar'>
+  payload?: Record<string, any> | null
+  occurredAt: string
 }
 
 export interface GameParticipant {
@@ -154,6 +216,22 @@ export interface GameParticipant {
   score: number
   isWinner: boolean
   user?: User
+}
+
+export interface GameInvitation {
+  id: string
+  gameId: string
+  inviterId: string
+  inviteeId: string
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED' | 'CANCELLED'
+  message?: string
+  expiresAt: string
+  respondedAt?: string
+  createdAt: string
+  updatedAt: string
+  invitee?: User
+  inviter?: User
+  game?: Game
 }
 
 export interface ChatMessage {
@@ -247,6 +325,159 @@ export interface Blacklist {
   reason: string
   createdAt: string
   target?: User
+}
+
+export interface CreditRecord {
+  id: string
+  userId: string
+  delta: number
+  scoreAfter: number
+  reason: string
+  sourceType: string
+  sourceId?: string
+  createdAt: string
+}
+
+export interface UserReport {
+  id: string
+  reporterId: string
+  targetId: string
+  gameId?: string
+  reason: string
+  description?: string
+  evidence?: string
+  status: string
+  creditDelta: number
+  handledAt?: string
+  createdAt: string
+  updatedAt: string
+  reporter?: User
+  target?: User
+}
+
+export interface AvatarAudit {
+  id: string
+  userId: string
+  avatarUrl: string
+  status: 'PENDING' | 'APPROVED' | 'REJECTED'
+  reason?: string
+  reviewerId?: string
+  reviewedAt?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface FriendContact {
+  id: string
+  ownerId: string
+  targetId: string
+  remark?: string
+  groupName?: string
+  tags: string[]
+  source?: string
+  lastPlayedAt?: string
+  createdAt: string
+  updatedAt: string
+  target?: Partial<User>
+}
+
+export interface FriendRequest {
+  id: string
+  requesterId: string
+  targetId: string
+  message?: string
+  status: 'PENDING' | 'APPROVED' | 'REJECTED'
+  respondedAt?: string
+  createdAt: string
+  updatedAt: string
+  requester?: Partial<User>
+  target?: Partial<User>
+}
+
+export interface ClubMember {
+  id: string
+  clubId: string
+  userId: string
+  role: 'OWNER' | 'ADMIN' | 'MEMBER'
+  status: 'ACTIVE' | 'LEFT' | 'REMOVED'
+  nickname?: string
+  displayName?: string
+  joinedAt: string
+  updatedAt: string
+  user?: Partial<User>
+}
+
+export interface ClubAnnouncement {
+  id: string
+  clubId: string
+  authorId: string
+  title: string
+  content: string
+  createdAt: string
+  updatedAt: string
+  author?: Partial<User>
+}
+
+export interface Club {
+  id: string
+  ownerId: string
+  name: string
+  city?: string
+  description?: string
+  gameTypes: GameType[]
+  defaultRule?: Record<string, any> | null
+  announcement?: string
+  memberLimit: number
+  status: 'ACTIVE' | 'DISBANDED'
+  memberCount: number
+  myRole?: 'OWNER' | 'ADMIN' | 'MEMBER' | null
+  isJoined: boolean
+  owner?: Partial<User>
+  members?: ClubMember[]
+  announcements?: ClubAnnouncement[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface UserPostComment {
+  id: string
+  postId: string
+  userId: string
+  content: string
+  createdAt: string
+  user?: Pick<User, 'id' | 'nickname' | 'avatar'>
+}
+
+export interface UserPostScoreSummary {
+  title: string
+  gameType: GameType
+  status: GameStatus
+  scheduledTime: string
+  players: Array<{
+    userId: string
+    nickname: string
+    avatar?: string
+    score?: number
+    isWinner?: boolean
+  }>
+}
+
+export interface UserPost {
+  id: string
+  authorId: string
+  content: string
+  images: string[]
+  visibility: 'PUBLIC' | 'FRIENDS' | 'PRIVATE'
+  gameId?: string
+  scoreSummary?: UserPostScoreSummary | null
+  createdAt: string
+  updatedAt: string
+  author?: Pick<User, 'id' | 'nickname' | 'avatar' | 'creditScore' | 'isVerified'>
+  game?: Pick<Game, 'id' | 'title' | 'gameType' | 'status' | 'scheduledTime'>
+  comments?: UserPostComment[]
+  isLiked: boolean
+  likeCount: number
+  commentCount: number
 }
 
 export interface Coupon {

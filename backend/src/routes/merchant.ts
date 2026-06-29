@@ -5,6 +5,13 @@ import { authMiddleware, merchantMiddleware, AuthRequest } from '../middleware/a
 
 const router = Router()
 
+export const merchantApplyValidators = [
+  body('name').notEmpty().withMessage('门店名称不能为空'),
+  body('address').notEmpty().withMessage('门店地址不能为空'),
+  body('phone').notEmpty().withMessage('联系电话不能为空'),
+  body('licenseUrl').notEmpty().withMessage('请上传营业执照')
+]
+
 router.get('/nearby', async (req: AuthRequest, res: Response) => {
   try {
     const { lat, lng, distance = 10, page = 1, limit = 10 } = req.query
@@ -122,7 +129,14 @@ router.get('/:id', async (req: AuthRequest, res: Response) => {
           select: { id: true, nickname: true, avatar: true }
         },
         rooms: {
-          where: { status: { not: 'MAINTENANCE' } }
+          where: { status: { not: 'MAINTENANCE' } },
+          include: {
+            orders: {
+              where: { status: 'PENDING_PAYMENT' },
+              select: { id: true },
+              take: 1
+            }
+          }
         },
         reviews: {
           include: {
@@ -143,7 +157,14 @@ router.get('/:id', async (req: AuthRequest, res: Response) => {
       return res.status(404).json({ error: '商家不存在' })
     }
     
-    res.json(merchant)
+    res.json({
+      ...merchant,
+      rooms: merchant.rooms.map(room => ({
+        ...room,
+        bookingStatus: room.orders.length > 0 ? 'LOCKED' : null,
+        orders: undefined
+      }))
+    })
   } catch (error) {
     console.error(error)
     res.status(500).json({ error: '获取商家详情失败' })
@@ -198,9 +219,7 @@ router.get('/:id/reviews', async (req: AuthRequest, res: Response) => {
 
 router.post('/apply',
   authMiddleware,
-  body('name').notEmpty().withMessage('门店名称不能为空'),
-  body('address').notEmpty().withMessage('门店地址不能为空'),
-  body('phone').notEmpty().withMessage('联系电话不能为空'),
+  ...merchantApplyValidators,
   async (req: AuthRequest, res: Response) => {
     try {
       const errors = validationResult(req)
@@ -225,6 +244,7 @@ router.post('/apply',
         longitude,
         phone,
         businessHours,
+        images,
         licenseUrl,
         legalPersonName,
         legalPersonId
@@ -241,6 +261,7 @@ router.post('/apply',
           longitude: longitude ? Number(longitude) : null,
           phone,
           businessHours,
+          images,
           licenseUrl,
           legalPersonName,
           legalPersonId,
@@ -271,20 +292,28 @@ router.put('/my', authMiddleware, merchantMiddleware, async (req: AuthRequest, r
       latitude,
       longitude,
       phone,
-      businessHours
+      businessHours,
+      images
     } = req.body
+    const normalizedImages = typeof images === 'string' ? images : undefined
+    const coverLogo = typeof logo === 'string' && logo.trim()
+      ? logo.trim()
+      : normalizedImages !== undefined
+        ? normalizedImages.split(',').map((item: string) => item.trim()).filter(Boolean)[0] || null
+        : undefined
     
     const merchant = await prisma.merchant.update({
       where: { userId: req.userId },
       data: {
         name,
-        logo,
+        logo: coverLogo,
         description,
         address,
         latitude: latitude ? Number(latitude) : undefined,
         longitude: longitude ? Number(longitude) : undefined,
         phone,
-        businessHours
+        businessHours,
+        images: normalizedImages
       }
     })
     

@@ -1,6 +1,6 @@
 export default {
   navigationBarTitleText: '结束对局',
-  navigationBarBackgroundColor: '#667eea',
+  navigationBarBackgroundColor: '#003030',
   navigationBarTextStyle: 'white',
-  backgroundColor: '#f8fafc'
+  backgroundColor: '#f0f0fc'
 }

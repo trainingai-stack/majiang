@@ -1,11 +1,11 @@
 .reviews-page {
   min-height: 100vh;
-  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  background: linear-gradient(180deg, #fcfcfc 0%, #e4f0f0 100%);
   padding-bottom: 40px;
 }
 
 .page-header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #003030 0%, #60909c 100%);
   padding: 40px 32px;
   position: relative;
   overflow: hidden;
@@ -67,14 +67,14 @@
     transform: translateY(-50%);
     width: 2px;
     height: 60px;
-    background: linear-gradient(180deg, transparent 0%, #e2e8f0 50%, transparent 100%);
+    background: linear-gradient(180deg, transparent 0%, #e4f0f0 50%, transparent 100%);
   }
 }
 
 .stat-value {
   font-size: 48px;
   font-weight: 800;
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  background: linear-gradient(135deg, #f0f0a8 0%, #d97706 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -84,7 +84,7 @@
 
 .stat-label {
   font-size: 26px;
-  color: #64748b;
+  color: #60909c;
   font-weight: 500;
 }
 
@@ -123,7 +123,7 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #003030 0%, #60909c 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -135,7 +135,7 @@
 
 .reviewer-name {
   font-size: 30px;
-  color: #1e293b;
+  color: #181818;
   font-weight: 700;
 }
 
@@ -146,10 +146,10 @@
 
 .star {
   font-size: 28px;
-  color: #e2e8f0;
+  color: #e4f0f0;
   
   &.active {
-    color: #f59e0b;
+    color: #f0f0a8;
     text-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
   }
 }
@@ -172,7 +172,7 @@
 
 .review-content {
   font-size: 28px;
-  color: #475569;
+  color: #003030;
   line-height: 1.6;
   display: block;
   margin-bottom: 16px;
@@ -181,14 +181,14 @@
 
 .review-time {
   font-size: 24px;
-  color: #94a3b8;
+  color: #78a8a8;
   font-weight: 500;
 }
 
 .loading {
   text-align: center;
   padding: 80px 0;
-  color: #94a3b8;
+  color: #78a8a8;
   font-size: 28px;
 }
 
@@ -211,7 +211,7 @@
   
   .empty-text {
     font-size: 32px;
-    color: #64748b;
+    color: #60909c;
     font-weight: 700;
   }
 }

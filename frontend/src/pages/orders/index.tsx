@@ -3,6 +3,7 @@ import Taro, { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 import { Order } from '../../types'
 import api from '../../utils/request'
+import { payOrder } from '../../utils/wechatPay'
 import { getOrderStatusText, formatTime, formatPrice } from '../../utils/format'
 import styles from './index.module.scss'
 
@@ -22,12 +23,12 @@ export default function OrdersPage() {
     fetchOrders()
   })
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (tabKey = activeTab) => {
     try {
       setLoading(true)
       const params: any = { page: 1, limit: 20 }
-      if (activeTab !== 'all') {
-        params.status = activeTab
+      if (tabKey !== 'all') {
+        params.status = tabKey
       }
       
       const res = await api.get<{ orders: Order[] }>('/api/orders/my', params)
@@ -41,7 +42,7 @@ export default function OrdersPage() {
 
   const handleTabChange = (key: string) => {
     setActiveTab(key)
-    setTimeout(() => fetchOrders(), 0)
+    fetchOrders(key)
   }
 
   const goToDetail = (id: string) => {
@@ -50,15 +51,7 @@ export default function OrdersPage() {
 
   const handlePay = async (order: Order) => {
     try {
-      const payment = await api.post('/api/payments/create', {
-        orderId: order.id,
-        amount: order.finalPrice,
-        type: 'order',
-        method: 'wechat'
-      })
-      
-      await api.post('/api/payments/mock-pay', { paymentId: payment.paymentId })
-      
+      await payOrder(order.id)
       Taro.showToast({ title: '支付成功', icon: 'success' })
       fetchOrders()
     } catch (error) {

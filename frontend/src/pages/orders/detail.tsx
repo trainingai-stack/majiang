@@ -3,6 +3,7 @@ import Taro, { useRouter, useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 import { Order } from '../../types'
 import api from '../../utils/request'
+import { payOrder } from '../../utils/wechatPay'
 import { getOrderStatusText, formatTime, formatPrice } from '../../utils/format'
 import styles from './detail.module.scss'
 
@@ -33,15 +34,7 @@ export default function OrderDetail() {
     if (!order) return
     
     try {
-      const payment = await api.post('/api/payments/create', {
-        orderId: order.id,
-        amount: order.finalPrice,
-        type: 'order',
-        method: 'wechat'
-      })
-      
-      await api.post('/api/payments/mock-pay', { paymentId: payment.paymentId })
-      
+      await payOrder(order.id)
       Taro.showToast({ title: '支付成功', icon: 'success' })
       fetchOrder(order.id)
     } catch (error) {

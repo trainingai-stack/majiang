@@ -1,11 +1,11 @@
 .apply-page {
   min-height: 100vh;
-  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  background: linear-gradient(180deg, #fcfcfc 0%, #e4f0f0 100%);
   padding-bottom: 60px;
 }
 
 .apply-page .page-header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #003030 0%, #60909c 100%);
   padding: 40px 32px 60px;
   position: relative;
   overflow: hidden;
@@ -63,7 +63,7 @@
 .apply-page .section-title {
   font-size: 28px;
   font-weight: 700;
-  color: #1e293b;
+  color: #181818;
   margin-bottom: 16px;
   padding: 0 4px;
 }
@@ -77,7 +77,7 @@
 
 .apply-page .form-item {
   padding: 32px 28px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #e4f0f0;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -89,17 +89,17 @@
 
 .apply-page .label {
   font-size: 26px;
-  color: #64748b;
+  color: #60909c;
   font-weight: 600;
 }
 
 .apply-page .input {
   font-size: 30px;
-  color: #1e293b;
+  color: #181818;
   font-weight: 500;
   
   &::placeholder {
-    color: #cbd5e1;
+    color: #cce4e4;
   }
   
   &.textarea {
@@ -109,16 +109,124 @@
   }
 }
 
+.apply-page .license-item {
+  gap: 20px;
+}
+
+.apply-page .license-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.apply-page .required-text {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #f0f0a8;
+  color: #181818;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.apply-page .license-uploader {
+  min-height: 260px;
+  border: 2px dashed #cce4e4;
+  border-radius: 16px;
+  background: #f0fcfc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px;
+  box-sizing: border-box;
+}
+
+.apply-page .upload-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #003030;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44px;
+  line-height: 64px;
+  font-weight: 400;
+}
+
+.apply-page .upload-title {
+  font-size: 28px;
+  color: #003030;
+  font-weight: 700;
+}
+
+.apply-page .upload-tip {
+  font-size: 24px;
+  color: #60909c;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.apply-page .license-preview {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  min-width: 0;
+}
+
+.apply-page .license-image {
+  width: 180px;
+  height: 128px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  border: 1px solid #cce4e4;
+  background: #f0fcfc;
+}
+
+.apply-page .license-actions {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.apply-page .license-status {
+  font-size: 24px;
+  color: #60909c;
+  line-height: 1.5;
+}
+
+.apply-page .license-change-btn {
+  min-width: 144px;
+  height: 56px;
+  align-self: flex-start;
+  padding: 0 22px;
+  border-radius: 28px;
+  border: 1px solid #003030;
+  color: #003030;
+  font-size: 24px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
 .apply-page .tips-section {
   margin: 32px 24px;
   padding: 24px;
-  background: rgba(102, 126, 234, 0.08);
+  background: #f0fcfc;
+  border: 1px solid #cce4e4;
   border-radius: 16px;
 }
 
 .apply-page .tips-text {
   font-size: 24px;
-  color: #667eea;
+  color: #003030;
   line-height: 1.6;
   font-weight: 500;
 }
@@ -130,11 +238,11 @@
 .apply-page .submit-btn {
   width: 100%;
   padding: 32px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #003030 0%, #60909c 100%);
   border-radius: 60px;
   font-size: 32px;
   color: #fff;
   font-weight: 700;
-  box-shadow: 0 8px 32px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 8px 32px rgba(0, 48, 48, 0.18);
   border: none;
 }

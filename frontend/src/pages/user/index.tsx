@@ -59,6 +59,22 @@ export default function UserPage() {
     Taro.navigateTo({ url: '/pages/user/reviews' })
   }
 
+  const goToCredit = () => {
+    Taro.navigateTo({ url: '/pages/user/credit' })
+  }
+
+  const goToPosts = () => {
+    Taro.navigateTo({ url: '/pages/user/posts' })
+  }
+
+  const goToFriends = () => {
+    Taro.navigateTo({ url: '/pages/user/friends' })
+  }
+
+  const goToClubs = () => {
+    Taro.navigateTo({ url: '/pages/user/clubs' })
+  }
+
   const goToOrders = () => {
     Taro.navigateTo({ url: '/pages/orders/index' })
   }
@@ -105,24 +121,36 @@ export default function UserPage() {
   }
 
   const creditInfo = getCreditLevel(user.creditScore)
+  const displayName = user.nickname || `麻友${user.phone?.slice(-4) || ''}`
+  const avatarText = user.nickname?.charAt(0) || '麻'
+  const profileHint = user.nickname ? '查看并编辑个人资料' : '完善昵称、头像和基础资料'
 
   return (
     <View className={styles['user-page']}>
       <View className={styles.header}>
         <View className={styles['user-info']} onClick={goToProfile}>
           <View className={styles.avatar}>
-            <Text>{user.nickname?.charAt(0) || '?'}</Text>
+            {user.avatar ? (
+              <Image className={styles['avatar-image']} src={getAssetUrl(user.avatar)} mode='aspectFill' />
+            ) : (
+              <Text>{avatarText}</Text>
+            )}
           </View>
           <View className={styles.info}>
-            <Text className={styles.nickname}>{user.nickname}</Text>
+            <Text className={styles.nickname}>{displayName}</Text>
+            <Text className={styles['profile-hint']}>{profileHint}</Text>
             <View className={styles.tags}>
-              {user.isVerified && <View className={`${styles.tag} ${styles['tag-verified']}`}>已实名</View>}
-              <View className={styles.tag} style={{ background: creditInfo.color + '20', color: creditInfo.color }}>
+              <View className={`${styles.tag} ${user.isVerified ? styles['tag-verified'] : styles['tag-unverified']}`}>
+                {user.isVerified ? '已实名' : '未实名'}
+              </View>
+              <View className={styles.tag}>
                 信用{creditInfo.level}
               </View>
             </View>
           </View>
-          <Text className={styles.arrow}>&gt;</Text>
+          <View className={styles.arrow}>
+            <Text>&gt;</Text>
+          </View>
         </View>
       </View>
 
@@ -137,7 +165,7 @@ export default function UserPage() {
           <Text className={styles['stat-label']}>胜场</Text>
         </View>
         <View className={styles['stat-divider']} />
-        <View className={styles['stat-item']}>
+        <View className={styles['stat-item']} onClick={goToCredit}>
           <Text className={styles['stat-value']}>{user.creditScore}</Text>
           <Text className={styles['stat-label']}>信用分</Text>
         </View>
@@ -157,6 +185,26 @@ export default function UserPage() {
         <View className={styles['menu-item']} onClick={goToReviews}>
           <View className={`${styles['menu-icon']} ${styles['icon-review']}`} />
           <Text className={styles['menu-text']}>我的评价</Text>
+          <View className={styles['menu-arrow']} />
+        </View>
+        <View className={styles['menu-item']} onClick={goToCredit}>
+          <View className={`${styles['menu-icon']} ${styles['icon-credit']}`} />
+          <Text className={styles['menu-text']}>信用记录</Text>
+          <View className={styles['menu-arrow']} />
+        </View>
+        <View className={styles['menu-item']} onClick={goToPosts}>
+          <View className={`${styles['menu-icon']} ${styles['icon-posts']}`} />
+          <Text className={styles['menu-text']}>麻友动态</Text>
+          <View className={styles['menu-arrow']} />
+        </View>
+        <View className={styles['menu-item']} onClick={goToFriends}>
+          <View className={`${styles['menu-icon']} ${styles['icon-friends']}`} />
+          <Text className={styles['menu-text']}>我的好友</Text>
+          <View className={styles['menu-arrow']} />
+        </View>
+        <View className={styles['menu-item']} onClick={goToClubs}>
+          <View className={`${styles['menu-icon']} ${styles['icon-friends']}`} />
+          <Text className={styles['menu-text']}>同城俱乐部</Text>
           <View className={styles['menu-arrow']} />
         </View>
         <View className={styles['menu-item']} onClick={() => Taro.navigateTo({ url: '/pages/user/blacklist' })}>
@@ -184,4 +232,12 @@ export default function UserPage() {
       </View>
     </View>
   )
+}
+
+function getAssetUrl(url: string) {
+  if (/^(https?:)?\/\//.test(url) || url.startsWith('data:')) {
+    return url
+  }
+
+  return `${api.getBaseUrl()}${url.startsWith('/') ? url : `/${url}`}`
 }

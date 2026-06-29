@@ -43,6 +43,11 @@ export default function UserGamesPage() {
     Taro.navigateTo({ url: `/pages/games/detail?id=${id}` })
   }
 
+  const goToSharePost = (event: any, id: string) => {
+    event.stopPropagation()
+    Taro.navigateTo({ url: `/pages/user/posts?gameId=${id}` })
+  }
+
   return (
     <View className={styles['user-games-page']}>
       <View className={styles.tabs}>
@@ -73,6 +78,11 @@ export default function UserGamesPage() {
                 <Text className={styles['info-text']}>时间：{formatTime(game.scheduledTime)}</Text>
                 <Text className={styles['info-text']}>地点：{game.location || '待定'}</Text>
               </View>
+              {game.status === 'FINISHED' && (
+                <View className={styles['game-actions']}>
+                  <View className={styles['share-btn']} onClick={(event) => goToSharePost(event, game.id)}>分享战绩</View>
+                </View>
+              )}
             </View>
           ))}
         </View>

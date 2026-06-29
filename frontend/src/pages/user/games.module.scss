@@ -21,7 +21,7 @@
   position: relative;
   
   &.active {
-    color: #667eea;
+    color: #003030;
     font-weight: bold;
     
     &::after {
@@ -32,7 +32,7 @@
       transform: translateX(-50%);
       width: 40px;
       height: 4px;
-      background: #667eea;
+      background: #003030;
       border-radius: 2px;
     }
   }
@@ -54,21 +54,29 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 16px;
+  gap: 16px;
+  min-width: 0;
 }
 
 .game-title {
   font-size: 30px;
   font-weight: bold;
   color: #333;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .game-status {
   font-size: 22px;
   padding: 4px 12px;
   border-radius: 4px;
+  flex-shrink: 0;
 }
 
-.status-pending { background: #e6f7ff; color: #1890ff; }
+.status-pending { background: #e6f7ff; color: #003030; }
 .status-ongoing { background: #fff7e6; color: #fa8c16; }
 .status-finished { background: #f6ffed; color: #52c41a; }
 .status-cancelled { background: #fff1f0; color: #ff4d4f; }
@@ -82,6 +90,28 @@
 .info-text {
   font-size: 26px;
   color: #666;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.game-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+.share-btn {
+  min-width: 144px;
+  height: 56px;
+  padding: 0 18px;
+  border-radius: 8px;
+  background: #e6f4ff;
+  color: #003030;
+  font-size: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: normal;
 }
 
 .loading {

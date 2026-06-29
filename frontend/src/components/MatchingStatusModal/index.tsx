@@ -115,13 +115,6 @@ export default function MatchingStatusModal({ visible, matchingStatus, onClose, 
                 </View>
               )}
 
-              {matchingStatus.type === 'random' && matchingStatus.districtCode && (
-                <View className={styles['condition-item']}>
-                  <Text className={styles['condition-label']}>地区</Text>
-                  <Text className={styles['condition-value']}>已选择地区</Text>
-                </View>
-              )}
-
               {matchingStatus.type === 'condition' && (
                 <>
                   {matchingStatus.gender && (

@@ -1,4 +1,4 @@
-import { View, Text, Input, Button } from '@tarojs/components'
+import { View, Text, Input, Button, Image } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useState } from 'react'
 import api from '../../utils/request'
@@ -12,6 +12,10 @@ export default function LoginPage() {
   const [loginType, setLoginType] = useState<'code' | 'password'>('code')
   const [countdown, setCountdown] = useState(0)
   const [loading, setLoading] = useState(false)
+  const [wechatLoading, setWechatLoading] = useState(false)
+  const [wechatNickname, setWechatNickname] = useState('')
+  const [wechatAvatar, setWechatAvatar] = useState('')
+  const [wechatProfileOpen, setWechatProfileOpen] = useState(false)
 
   const sendCode = async () => {
     if (!phone || !/^1[3-9]\d{9}$/.test(phone)) {
@@ -78,8 +82,92 @@ export default function LoginPage() {
     }
   }
 
-  const handleWechatLogin = () => {
-    Taro.showToast({ title: '微信登录功能开发中', icon: 'none' })
+  const handleWechatPhoneNumber = async (event: any) => {
+    const detail = event?.detail || {}
+    if (!String(detail.errMsg || '').includes('ok')) {
+      Taro.showToast({ title: '需要授权手机号后才能登录', icon: 'none' })
+      return
+    }
+
+    if (!wechatNickname.trim()) {
+      Taro.showToast({ title: '请先填写微信昵称', icon: 'none' })
+      return
+    }
+
+    if (!wechatAvatar) {
+      Taro.showToast({ title: '请先选择微信头像', icon: 'none' })
+      return
+    }
+
+    const phoneCode = String(detail.code || '').trim()
+    if (!phoneCode && !(detail.encryptedData && detail.iv)) {
+      Taro.showToast({ title: '未获取到手机号授权信息', icon: 'none' })
+      return
+    }
+
+    setWechatLoading(true)
+    try {
+      const loginResult = await Taro.login()
+      if (!loginResult.code) {
+        throw new Error('微信登录凭证获取失败')
+      }
+
+      const res = await api.post<{ token: string; user: any }>('/api/auth/wechat-login', {
+        code: loginResult.code,
+        phoneCode,
+        encryptedData: detail.encryptedData,
+        iv: detail.iv,
+        nickname: wechatNickname.trim()
+      })
+
+      setToken(res.token)
+      let userInfo = res.user
+      if (wechatAvatar) {
+        try {
+          const avatarUrl = await uploadWechatAvatar(wechatAvatar, res.token)
+          const updatedUser = await api.put<any>('/api/users/profile', {
+            nickname: wechatNickname.trim(),
+            avatar: avatarUrl
+          })
+          userInfo = {
+            ...userInfo,
+            ...updatedUser,
+            nickname: updatedUser.nickname || wechatNickname.trim(),
+            avatar: avatarUrl
+          }
+        } catch (avatarError) {
+          console.error(avatarError)
+          userInfo = {
+            ...userInfo,
+            nickname: wechatNickname.trim()
+          }
+        }
+      }
+      setUserInfo(userInfo)
+
+      Taro.showToast({ title: '登录成功', icon: 'success' })
+      setTimeout(() => {
+        Taro.switchTab({ url: '/pages/user/index' })
+      }, 800)
+    } catch (error: any) {
+      console.error(error)
+      Taro.showToast({ title: error.message || '微信登录失败', icon: 'none' })
+    } finally {
+      setWechatLoading(false)
+    }
+  }
+
+  const handleWechatAvatar = (event: any) => {
+    const avatarUrl = event?.detail?.avatarUrl
+    if (avatarUrl) {
+      setWechatAvatar(avatarUrl)
+    }
+  }
+
+  const openWechatProfile = () => {
+    if (!wechatLoading) {
+      setWechatProfileOpen(true)
+    }
   }
 
   return (
@@ -160,11 +248,80 @@ export default function LoginPage() {
         </View>
         
         <View className={styles['third-icons']}>
-          <View className={`${styles['third-icon']} ${styles.wechat}`} onClick={handleWechatLogin}>
-            <Text>微信</Text>
-          </View>
+          <Button
+            className={`${styles['third-icon']} ${styles.wechat}`}
+            onClick={openWechatProfile}
+            loading={wechatLoading}
+            disabled={wechatLoading}
+          >
+            <Text>微信登录</Text>
+          </Button>
         </View>
       </View>
+
+      {wechatProfileOpen ? (
+        <View className={styles['wechat-sheet-mask']} onClick={() => setWechatProfileOpen(false)}>
+          <View className={styles['wechat-sheet']} onClick={(event) => event.stopPropagation()}>
+            <Text className={styles['wechat-sheet-title']}>微信登录</Text>
+            <View className={styles['wechat-profile-list']}>
+              <Button
+                className={styles['wechat-profile-row']}
+                openType='chooseAvatar'
+                onChooseAvatar={handleWechatAvatar}
+                disabled={wechatLoading}
+              >
+                <Text className={styles['profile-row-label']}>头像</Text>
+                <View className={styles['profile-row-main']}>
+                  <Text className={styles['profile-row-title']}>
+                    {wechatAvatar ? '已获取微信头像' : '点击自动获取头像'}
+                  </Text>
+                  <Text className={styles['profile-row-tip']}>
+                    {wechatAvatar ? '可修改' : '用于展示给麻友'}
+                  </Text>
+                </View>
+                {wechatAvatar ? (
+                  <Image className={styles['wechat-avatar-image']} src={wechatAvatar} mode='aspectFill' />
+                ) : (
+                  <View className={styles['wechat-avatar-empty']}>
+                    <Text>+</Text>
+                  </View>
+                )}
+              </Button>
+
+              <View className={styles['wechat-profile-row']}>
+                <Text className={styles['profile-row-label']}>昵称</Text>
+                <View className={`${styles['profile-row-main']} ${styles['nickname-row-main']}`}>
+                  <Input
+                    className={styles['wechat-nickname']}
+                    type='nickname'
+                    placeholder='点击自动获取昵称'
+                    value={wechatNickname}
+                    disabled={wechatLoading}
+                    onInput={(event) => setWechatNickname(event.detail.value)}
+                  />
+                  <Text className={styles['profile-row-tip']}>{wechatNickname.trim() ? '可修改' : '用于展示给麻友'}</Text>
+                </View>
+              </View>
+            </View>
+            <Button
+              className={styles['wechat-phone-btn']}
+              openType='getPhoneNumber'
+              onGetPhoneNumber={handleWechatPhoneNumber}
+              loading={wechatLoading}
+              disabled={wechatLoading || !wechatNickname.trim() || !wechatAvatar}
+            >
+              授权手机号登录
+            </Button>
+            <Button
+              className={styles['wechat-cancel-btn']}
+              disabled={wechatLoading}
+              onClick={() => setWechatProfileOpen(false)}
+            >
+              取消
+            </Button>
+          </View>
+        </View>
+      ) : null}
 
       <View className={styles.agreement}>
         <Text className={styles['agreement-text']}>
@@ -176,4 +333,21 @@ export default function LoginPage() {
       </View>
     </View>
   )
+}
+
+async function uploadWechatAvatar(filePath: string, token: string) {
+  const res = await Taro.uploadFile({
+    url: `${api.getBaseUrl()}/api/upload?type=avatar`,
+    filePath,
+    name: 'file',
+    header: {
+      Authorization: `Bearer ${token}`
+    }
+  })
+
+  const data = JSON.parse(res.data || '{}')
+  if (!data.url) {
+    throw new Error(data.error || '头像上传失败')
+  }
+  return data.url as string
 }

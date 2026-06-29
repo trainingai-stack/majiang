@@ -30,6 +30,37 @@ const formatFacilities = (facilities: string): string => {
     .join('、')
 }
 
+const parseImageList = (images?: string) => {
+  return (images || '').split(',').map(image => image.trim()).filter(Boolean)
+}
+
+const getRoomCover = (room: Room) => {
+  return parseImageList(room.images)[0]
+}
+
+const getMerchantCover = (merchant: Merchant) => {
+  const roomCover = (merchant.rooms || []).map(getRoomCover).find(Boolean)
+  return roomCover || merchant.logo || 'https://via.placeholder.com/400'
+}
+
+const isLockedRoom = (room: Room) => room.bookingStatus === 'LOCKED'
+const isBookedRoom = (room: Room) => isLockedRoom(room) || ['RESERVED', 'IN_USE'].includes(room.status)
+const isBookableRoom = (room: Room) => room.status === 'AVAILABLE' && !isLockedRoom(room)
+const getRoomDisplayStatusText = (room: Room) => isLockedRoom(room) ? '锁定中' : getRoomStatusText(room.status)
+const getRoomStatusClass = (room: Room) => isLockedRoom(room) ? styles['status-locked'] : styles[`status-${room.status.toLowerCase()}`]
+
+const sortRoomsForBooking = (roomList: Room[]) => {
+  return [...roomList].sort((a, b) => {
+    const aBooked = isBookedRoom(a) ? 1 : 0
+    const bBooked = isBookedRoom(b) ? 1 : 0
+    if (aBooked !== bBooked) return aBooked - bBooked
+
+    const aUnavailable = isBookableRoom(a) ? 0 : 1
+    const bUnavailable = isBookableRoom(b) ? 0 : 1
+    return aUnavailable - bUnavailable
+  })
+}
+
 export default function MerchantDetail() {
   const router = useRouter()
   const [merchant, setMerchant] = useState<Merchant | null>(null)
@@ -56,14 +87,19 @@ export default function MerchantDetail() {
   }
 
   const handleBook = (room: Room) => {
+    if (!isBookableRoom(room)) return
+
     const token = Taro.getStorageSync('token')
     if (!token) {
       Taro.navigateTo({ url: '/pages/auth/login' })
       return
     }
+
+    const bookingGameId = router.params.gameId || Taro.getStorageSync('bookingForGameId') || ''
+    const bookingQuery = bookingGameId ? `&gameId=${bookingGameId}` : ''
     
-    Taro.navigateTo({ 
-      url: `/pages/games/create?merchantId=${merchant?.id}&roomId=${room.id}` 
+    Taro.navigateTo({
+      url: `/pages/orders/create?merchantId=${merchant?.id}&roomId=${room.id}${bookingQuery}`
     })
   }
 
@@ -86,7 +122,7 @@ export default function MerchantDetail() {
       <View className={styles.header}>
         <Image 
           className={styles.cover} 
-          src={merchant.logo || 'https://via.placeholder.com/400'}
+          src={getMerchantCover(merchant)}
           mode='aspectFill'
         />
         <View className={styles['header-info']}>
@@ -98,6 +134,17 @@ export default function MerchantDetail() {
           </View>
         </View>
       </View>
+
+      {(router.params.gameId || Taro.getStorageSync('bookingForGameId') || Taro.getStorageSync('bookingReturnToCreateGame') === '1') && (
+        <View className={styles['booking-context']}>
+          <Text className={styles['booking-context-title']}>
+            {router.params.gameId || Taro.getStorageSync('bookingForGameId') ? '为组局选择房间' : '订完回到创建组局'}
+          </Text>
+          <Text className={styles['booking-context-desc']}>
+            {router.params.gameId || Taro.getStorageSync('bookingForGameId') ? '预约并支付成功后，会同步到组局详情并推送到聊天群。' : '预约并支付成功后，会自动回到创建页使用这个房间。'}
+          </Text>
+        </View>
+      )}
 
       <View className={styles.section}>
         <View className={styles['info-item']}>
@@ -129,12 +176,15 @@ export default function MerchantDetail() {
           <View className={styles['empty-rooms']}>暂无房间信息</View>
         ) : (
           <View className={styles['room-list']}>
-            {rooms.map(room => (
-              <View key={room.id} className={styles['room-card']}>
+            {sortRoomsForBooking(rooms).map(room => (
+              <View key={room.id} className={`${styles['room-card']} ${isBookedRoom(room) ? styles.booked : ''}`}>
+                {getRoomCover(room) ? (
+                  <Image className={styles['room-cover']} src={getRoomCover(room)} mode='aspectFill' />
+                ) : null}
                 <View className={styles['room-header']}>
                   <Text className={styles['room-name']}>{room.name}</Text>
-                  <View className={`${styles['room-status']} ${styles[`status-${room.status.toLowerCase()}`]}`}>
-                    {getRoomStatusText(room.status)}
+                  <View className={`${styles['room-status']} ${getRoomStatusClass(room)}`}>
+                    {getRoomDisplayStatusText(room)}
                   </View>
                 </View>
                 
@@ -157,11 +207,11 @@ export default function MerchantDetail() {
                 
                 <View className={styles['room-actions']}>
                   <Button 
-                    className={styles['book-btn']} 
+                    className={styles['book-btn']}
                     onClick={() => handleBook(room)}
-                    // disabled={room.status === 'MAINTENANCE'}
+                    disabled={!isBookableRoom(room)}
                   >
-                    {room.status === 'MAINTENANCE' ? '维护中' : '发起组局'}
+                    {isBookableRoom(room) ? '预约房间' : getRoomDisplayStatusText(room)}
                   </Button>
                 </View>
               </View>

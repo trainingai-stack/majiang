@@ -1,11 +1,11 @@
 .reviews-page {
   min-height: 100vh;
-  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  background: linear-gradient(180deg, #fcfcfc 0%, #e4f0f0 100%);
   padding-bottom: 40px;
 }
 
 .reviews-page .page-header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #003030 0%, #60909c 100%);
   padding: 40px 32px 60px;
   position: relative;
   overflow: hidden;
@@ -55,7 +55,7 @@
 .reviews-page .loading {
   text-align: center;
   padding: 100px 0;
-  color: #94a3b8;
+  color: #78a8a8;
   font-size: 28px;
 }
 
@@ -75,7 +75,7 @@
 
 .reviews-page .empty-text {
   font-size: 28px;
-  color: #94a3b8;
+  color: #78a8a8;
   font-weight: 500;
 }
 
@@ -111,7 +111,7 @@
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: #f1f5f9;
+  background: #e4f0f0;
 }
 
 .reviews-page .user-detail {
@@ -123,7 +123,7 @@
 .reviews-page .user-name {
   font-size: 30px;
   font-weight: 700;
-  color: #1e293b;
+  color: #181818;
 }
 
 .reviews-page .review-meta {
@@ -139,16 +139,16 @@
 
 .reviews-page .star {
   font-size: 24px;
-  color: #e2e8f0;
+  color: #e4f0f0;
   
   &.filled {
-    color: #fbbf24;
+    color: #f0f0a8;
   }
 }
 
 .reviews-page .review-date {
   font-size: 22px;
-  color: #94a3b8;
+  color: #78a8a8;
 }
 
 .reviews-page .status-badge {
@@ -174,18 +174,18 @@
   gap: 8px;
   margin-bottom: 16px;
   padding: 12px 16px;
-  background: #f8fafc;
+  background: #fcfcfc;
   border-radius: 12px;
 }
 
 .reviews-page .room-label {
   font-size: 24px;
-  color: #64748b;
+  color: #60909c;
 }
 
 .reviews-page .room-name {
   font-size: 24px;
-  color: #475569;
+  color: #003030;
   font-weight: 600;
 }
 
@@ -195,15 +195,15 @@
 
 .reviews-page .content-text {
   font-size: 26px;
-  color: #334155;
+  color: #181818;
   line-height: 1.6;
 }
 
 .reviews-page .reply-section {
-  background: #f8fafc;
+  background: #fcfcfc;
   border-radius: 16px;
   padding: 20px;
-  border-left: 4px solid #667eea;
+  border-left: 4px solid #003030;
 }
 
 .reviews-page .reply-label {
@@ -220,12 +220,12 @@
 .reviews-page .reply-title {
   font-size: 24px;
   font-weight: 700;
-  color: #667eea;
+  color: #003030;
 }
 
 .reviews-page .reply-content {
   font-size: 26px;
-  color: #475569;
+  color: #003030;
   line-height: 1.6;
 }
 
@@ -238,7 +238,7 @@
   align-items: center;
   gap: 8px;
   font-size: 26px;
-  color: #667eea;
+  color: #003030;
   font-weight: 600;
   padding: 12px 20px;
   background: rgba(102, 126, 234, 0.1);
@@ -260,15 +260,15 @@
   width: 100%;
   min-height: 80px;
   padding: 16px 20px;
-  background: #f8fafc;
-  border: 2px solid #e2e8f0;
+  background: #fcfcfc;
+  border: 2px solid #e4f0f0;
   border-radius: 16px;
   font-size: 26px;
-  color: #334155;
+  color: #181818;
   box-sizing: border-box;
   
   &:focus {
-    border-color: #667eea;
+    border-color: #003030;
     background: #fff;
   }
 }
@@ -282,12 +282,12 @@
 .reviews-page .cancel-btn {
   padding: 12px 24px;
   font-size: 26px;
-  color: #64748b;
+  color: #60909c;
   font-weight: 600;
   border-radius: 12px;
   
   &:active {
-    background: #f1f5f9;
+    background: #e4f0f0;
   }
 }
 
@@ -296,7 +296,7 @@
   font-size: 26px;
   color: #fff;
   font-weight: 600;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #003030 0%, #60909c 100%);
   border-radius: 12px;
   
   &.disabled {

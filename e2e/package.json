@@ -1,0 +1,21 @@
+{
+  "name": "majiang-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "End-to-end tests for Mahjong app backend, frontend, and standalone IM service.",
+  "scripts": {
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:ui": "playwright test tests/ui.spec.ts --project=chromium",
+    "test:report": "playwright show-report",
+    "install:browsers": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.54.1",
+    "@types/node": "^22.15.32",
+    "@types/ws": "^8.18.1",
+    "dotenv": "^16.5.0",
+    "typescript": "^6.0.3",
+    "ws": "^8.18.2"
+  }
+}

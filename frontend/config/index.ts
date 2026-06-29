@@ -1,3 +1,5 @@
+const { getDevServerHost } = require('./devServerHost')
+
 const config = {
   projectName: 'majiang-frontend',
   date: '2024-1-1',
@@ -72,6 +74,7 @@ const config = {
       }
     },
     devServer: {
+      host: getDevServerHost(),
       port: 10086,
       hot: true,
       historyApiFallback: true,
@@ -79,6 +82,21 @@ const config = {
         '/api': {
           target: 'http://localhost:3001',
           changeOrigin: true
+        },
+        '/im-api': {
+          target: 'http://localhost:3002',
+          changeOrigin: true,
+          pathRewrite: {
+            '^/im-api': ''
+          }
+        },
+        '/im-realtime': {
+          target: 'ws://localhost:3002',
+          changeOrigin: true,
+          ws: true,
+          pathRewrite: {
+            '^/im-realtime': ''
+          }
         }
       }
     }

@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express'
 import { PrismaClient } from '@prisma/client'
 import { authenticate, AuthRequest } from '../middleware/auth'
+import { cancelExpiredMatches, getMatchExpiresAt } from '../services/matchingRules'
 
 const router = Router()
 const prisma = new PrismaClient()
@@ -9,20 +10,29 @@ router.post('/random', authenticate, async (req: AuthRequest, res: Response) => 
   try {
     const userId = req.user!.id
     const { gameType, provinceCode, cityCode, districtCode } = req.body
+    await cancelExpiredMatches(prisma)
 
     if (!gameType || !districtCode) {
       return res.status(400).json({ error: '请选择麻将种类和地区' })
     }
 
-    await prisma.matchingPool.updateMany({
-      where: {
-        userId,
-        status: 'PENDING'
-      },
-      data: {
-        status: 'CANCELLED'
-      }
-    })
+    const userPendingMatches = await getActiveUserPendingMatches(userId)
+    const reusableMatch = userPendingMatches.find(match => isSamePendingRandomMatch(match, {
+      gameType,
+      provinceCode,
+      cityCode,
+      districtCode
+    }))
+
+    if (reusableMatch) {
+      await cancelOtherUserPendingMatches(userId, reusableMatch.id)
+      return res.json({
+        matched: false,
+        matchId: reusableMatch.id
+      })
+    }
+
+    await cancelUserPendingMatches(userId)
 
     const existingMatch = await prisma.matchingPool.findFirst({
       where: {
@@ -72,7 +82,8 @@ router.post('/random', authenticate, async (req: AuthRequest, res: Response) => 
         data: {
           status: 'MATCHED',
           matchedWith: userId,
-          gameId: game.id
+          gameId: game.id,
+          expiresAt: await getMatchExpiresAt(prisma, 'matchedGame')
         }
       })
 
@@ -91,7 +102,7 @@ router.post('/random', authenticate, async (req: AuthRequest, res: Response) => 
         provinceCode,
         cityCode,
         districtCode,
-        expiresAt: new Date(Date.now() + 30 * 60 * 1000)
+        expiresAt: await getMatchExpiresAt(prisma, 'pending')
       }
     })
 
@@ -108,23 +119,65 @@ router.post('/random', authenticate, async (req: AuthRequest, res: Response) => 
 router.post('/condition', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.id
-    const { gender, gameType, skillLevel, personalityTags } = req.body
+    await cancelExpiredMatches(prisma)
+    const {
+      gender,
+      gameType,
+      skillLevel,
+      personalityTags,
+      playStyleTags,
+      activeTimeTags,
+      preferredGameTypes,
+      lifestyleTags,
+      quickMode,
+      provinceCode,
+      cityCode,
+      districtCode
+    } = req.body
 
-    await prisma.matchingPool.updateMany({
-      where: {
-        userId,
-        status: 'PENDING'
-      },
-      data: {
-        status: 'CANCELLED'
-      }
+    if (!districtCode) {
+      return res.status(400).json({ error: '请先选择广场区域' })
+    }
+
+    const criteria = normalizeMatchCriteria({
+      quickMode,
+      gameType,
+      personalityTags,
+      playStyleTags,
+      activeTimeTags,
+      preferredGameTypes,
+      lifestyleTags
     })
+
+    const userPendingMatches = await getActiveUserPendingMatches(userId)
+    const reusableMatch = userPendingMatches.find(match => isSamePendingConditionMatch(match, {
+      provinceCode,
+      cityCode,
+      districtCode,
+      gender,
+      gameType,
+      skillLevel,
+      criteria
+    }))
+
+    if (reusableMatch) {
+      await cancelOtherUserPendingMatches(userId, reusableMatch.id)
+      return res.json({
+        matched: false,
+        matchId: reusableMatch.id
+      })
+    }
+
+    await cancelUserPendingMatches(userId)
 
     const whereClause: any = {
       matchType: 'CONDITION',
       status: 'PENDING',
       userId: { not: userId },
-      expiresAt: { gt: new Date() }
+      expiresAt: { gt: new Date() },
+      provinceCode,
+      cityCode,
+      districtCode
     }
 
     if (gender) {
@@ -137,7 +190,7 @@ router.post('/condition', authenticate, async (req: AuthRequest, res: Response) 
       whereClause.skillLevel = skillLevel
     }
 
-    const existingMatches = await prisma.matchingPool.findMany({
+    let existingMatches = await prisma.matchingPool.findMany({
       where: whereClause,
       include: {
         user: {
@@ -152,24 +205,19 @@ router.post('/condition', authenticate, async (req: AuthRequest, res: Response) 
       }
     })
 
-    let bestMatch = null
-
-    if (personalityTags && personalityTags.length > 0) {
-      for (const match of existingMatches) {
-        if (match.personalityTags) {
-          const matchTags = JSON.parse(match.personalityTags)
-          const commonTags = personalityTags.filter((tag: string) => matchTags.includes(tag))
-          if (commonTags.length > 0) {
-            bestMatch = match
-            break
-          }
-        }
-      }
+    if (criteria.quickMode === 'familiar') {
+      const friendIds = await getFriendIds(userId)
+      existingMatches = existingMatches.filter(match => friendIds.includes(match.userId))
     }
 
-    if (!bestMatch && existingMatches.length > 0) {
-      bestMatch = existingMatches[0]
-    }
+    const scoredMatches = existingMatches
+      .map(match => ({
+        match,
+        score: scoreMatchCriteria(criteria, parseStoredCriteria(match.personalityTags))
+      }))
+      .sort((a, b) => b.score - a.score)
+
+    const bestMatch = scoredMatches[0]?.match || null
 
     if (bestMatch) {
       const finalGameType = gameType || bestMatch.gameType || 'OTHER'
@@ -199,7 +247,8 @@ router.post('/condition', authenticate, async (req: AuthRequest, res: Response) 
         data: {
           status: 'MATCHED',
           matchedWith: userId,
-          gameId: game.id
+          gameId: game.id,
+          expiresAt: await getMatchExpiresAt(prisma, 'matchedGame')
         }
       })
 
@@ -214,11 +263,14 @@ router.post('/condition', authenticate, async (req: AuthRequest, res: Response) 
       data: {
         userId,
         matchType: 'CONDITION',
+        provinceCode,
+        cityCode,
+        districtCode,
         gender,
         gameType,
         skillLevel,
-        personalityTags: personalityTags ? JSON.stringify(personalityTags) : null,
-        expiresAt: new Date(Date.now() + 30 * 60 * 1000)
+        personalityTags: hasAnyCriteria(criteria) ? JSON.stringify(criteria) : null,
+        expiresAt: await getMatchExpiresAt(prisma, 'pending')
       }
     })
 
@@ -235,6 +287,7 @@ router.post('/condition', authenticate, async (req: AuthRequest, res: Response) 
 router.get('/my-matches', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.id
+    await cancelExpiredMatches(prisma)
 
     const matchedPool = await prisma.matchingPool.findMany({
       where: {
@@ -304,6 +357,7 @@ router.get('/my-matches', authenticate, async (req: AuthRequest, res: Response) 
 router.get('/status', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.id
+    await cancelExpiredMatches(prisma)
 
     const pendingMatch = await prisma.matchingPool.findFirst({
       where: {
@@ -329,7 +383,7 @@ router.get('/status', authenticate, async (req: AuthRequest, res: Response) => {
       districtCode: pendingMatch.districtCode,
       gender: pendingMatch.gender,
       skillLevel: pendingMatch.skillLevel,
-      personalityTags: pendingMatch.personalityTags ? JSON.parse(pendingMatch.personalityTags) : [],
+      ...parseStoredCriteria(pendingMatch.personalityTags),
       createdAt: pendingMatch.createdAt
     })
   } catch (error) {
@@ -358,5 +412,199 @@ router.post('/cancel', authenticate, async (req: AuthRequest, res: Response) => 
     return res.status(500).json({ error: '取消匹配失败' })
   }
 })
+
+export interface MatchCriteria {
+  quickMode?: string
+  personalityTags: string[]
+  playStyleTags: string[]
+  activeTimeTags: string[]
+  preferredGameTypes: string[]
+  lifestyleTags: string[]
+}
+
+export interface PendingMatchSnapshot {
+  id?: string
+  matchType: string
+  gameType?: string | null
+  provinceCode?: string | null
+  cityCode?: string | null
+  districtCode?: string | null
+  gender?: string | null
+  skillLevel?: string | null
+  personalityTags?: string | null
+}
+
+export interface RandomMatchInput {
+  gameType?: unknown
+  provinceCode?: unknown
+  cityCode?: unknown
+  districtCode?: unknown
+}
+
+export interface ConditionMatchInput extends RandomMatchInput {
+  gender?: unknown
+  skillLevel?: unknown
+  criteria: MatchCriteria
+}
+
+async function getActiveUserPendingMatches(userId: string) {
+  return prisma.matchingPool.findMany({
+    where: {
+      userId,
+      status: 'PENDING',
+      expiresAt: { gt: new Date() }
+    },
+    orderBy: {
+      createdAt: 'desc'
+    }
+  })
+}
+
+async function cancelUserPendingMatches(userId: string) {
+  await prisma.matchingPool.updateMany({
+    where: {
+      userId,
+      status: 'PENDING'
+    },
+    data: {
+      status: 'CANCELLED'
+    }
+  })
+}
+
+async function cancelOtherUserPendingMatches(userId: string, keepMatchId: string) {
+  await prisma.matchingPool.updateMany({
+    where: {
+      userId,
+      status: 'PENDING',
+      id: { not: keepMatchId }
+    },
+    data: {
+      status: 'CANCELLED'
+    }
+  })
+}
+
+export function normalizeMatchCriteria(input: any): MatchCriteria {
+  return {
+    quickMode: input.quickMode ? String(input.quickMode) : undefined,
+    personalityTags: readList(input.personalityTags),
+    playStyleTags: readList(input.playStyleTags),
+    activeTimeTags: readList(input.activeTimeTags),
+    preferredGameTypes: unique([
+      ...readList(input.preferredGameTypes),
+      ...readList(input.gameType)
+    ]),
+    lifestyleTags: readList(input.lifestyleTags)
+  }
+}
+
+function parseStoredCriteria(value?: string | null): MatchCriteria {
+  if (!value) {
+    return normalizeMatchCriteria({})
+  }
+
+  try {
+    const parsed = JSON.parse(value)
+    if (Array.isArray(parsed)) {
+      return normalizeMatchCriteria({ personalityTags: parsed })
+    }
+    return normalizeMatchCriteria(parsed || {})
+  } catch {
+    return normalizeMatchCriteria({ personalityTags: value })
+  }
+}
+
+export function isSamePendingRandomMatch(match: PendingMatchSnapshot, input: RandomMatchInput) {
+  return match.matchType === 'RANDOM'
+    && sameNullableText(match.gameType, input.gameType)
+    && sameNullableText(match.provinceCode, input.provinceCode)
+    && sameNullableText(match.cityCode, input.cityCode)
+    && sameNullableText(match.districtCode, input.districtCode)
+}
+
+export function isSamePendingConditionMatch(match: PendingMatchSnapshot, input: ConditionMatchInput) {
+  return match.matchType === 'CONDITION'
+    && sameNullableText(match.provinceCode, input.provinceCode)
+    && sameNullableText(match.cityCode, input.cityCode)
+    && sameNullableText(match.districtCode, input.districtCode)
+    && sameNullableText(match.gender, input.gender)
+    && sameNullableText(match.gameType, input.gameType)
+    && sameNullableText(match.skillLevel, input.skillLevel)
+    && criteriaFingerprint(parseStoredCriteria(match.personalityTags)) === criteriaFingerprint(input.criteria)
+}
+
+function hasAnyCriteria(criteria: MatchCriteria) {
+  return Boolean(criteria.quickMode)
+    || criteria.personalityTags.length > 0
+    || criteria.playStyleTags.length > 0
+    || criteria.activeTimeTags.length > 0
+    || criteria.preferredGameTypes.length > 0
+    || criteria.lifestyleTags.length > 0
+}
+
+function scoreMatchCriteria(current: MatchCriteria, candidate: MatchCriteria) {
+  let score = 0
+  if (current.quickMode && candidate.quickMode === current.quickMode) score += 8
+  score += intersect(current.preferredGameTypes, candidate.preferredGameTypes).length * 5
+  score += intersect(current.activeTimeTags, candidate.activeTimeTags).length * 4
+  score += intersect(current.playStyleTags, candidate.playStyleTags).length * 3
+  score += intersect(current.personalityTags, candidate.personalityTags).length * 3
+  score += intersect(current.lifestyleTags, candidate.lifestyleTags).length * 2
+  return score
+}
+
+async function getFriendIds(userId: string) {
+  const contacts = await prisma.friendContact.findMany({
+    where: { ownerId: userId },
+    select: { targetId: true }
+  })
+  return contacts.map(contact => contact.targetId)
+}
+
+function readList(value: unknown): string[] {
+  if (!value) return []
+  if (Array.isArray(value)) {
+    return value.flatMap(item => readList(item))
+  }
+
+  return String(value)
+    .split(',')
+    .map(item => item.trim())
+    .filter(Boolean)
+}
+
+function unique(values: string[]) {
+  return [...new Set(values.filter(Boolean))]
+}
+
+function criteriaFingerprint(criteria: MatchCriteria) {
+  return JSON.stringify({
+    quickMode: textOrNull(criteria.quickMode),
+    personalityTags: canonicalList(criteria.personalityTags),
+    playStyleTags: canonicalList(criteria.playStyleTags),
+    activeTimeTags: canonicalList(criteria.activeTimeTags),
+    preferredGameTypes: canonicalList(criteria.preferredGameTypes),
+    lifestyleTags: canonicalList(criteria.lifestyleTags)
+  })
+}
+
+function canonicalList(values: string[]) {
+  return unique(values).sort()
+}
+
+function sameNullableText(left: unknown, right: unknown) {
+  return textOrNull(left) === textOrNull(right)
+}
+
+function textOrNull(value: unknown) {
+  if (value === undefined || value === null || value === '') return null
+  return String(value)
+}
+
+function intersect(left: string[], right: string[]) {
+  const rightSet = new Set(right)
+  return left.filter(item => rightSet.has(item))
+}
 
 export default router

@@ -188,7 +188,8 @@ router.post('/',
         where: {
           roomId,
           scheduledDate: new Date(scheduledDate),
-          startTime,
+          startTime: { lt: endTime },
+          endTime: { gt: startTime },
           status: { in: ['PENDING_PAYMENT', 'PENDING_CHECKIN', 'ONGOING'] }
         }
       })
@@ -240,6 +241,28 @@ function calculateHours(startTime: string, endTime: string): number {
   return Math.ceil((endMinutes - startMinutes) / 60)
 }
 
+async function refreshRoomOccupancyStatus(tx: any, roomId: string) {
+  const room = await tx.room.findUnique({
+    where: { id: roomId },
+    select: { status: true }
+  })
+  if (room?.status === 'MAINTENANCE') return
+
+  const ongoingOrder = await tx.order.findFirst({
+    where: { roomId, status: 'ONGOING' },
+    select: { id: true }
+  })
+  const reservedOrder = ongoingOrder ? null : await tx.order.findFirst({
+    where: { roomId, status: 'PENDING_CHECKIN' },
+    select: { id: true }
+  })
+
+  await tx.room.update({
+    where: { id: roomId },
+    data: { status: ongoingOrder ? 'IN_USE' : reservedOrder ? 'RESERVED' : 'AVAILABLE' }
+  })
+}
+
 router.post('/:id/cancel', authMiddleware, async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params
@@ -269,9 +292,15 @@ router.post('/:id/cancel', authMiddleware, async (req: AuthRequest, res: Respons
       })
     }
     
-    const updated = await prisma.order.update({
-      where: { id },
-      data: { status: 'CANCELLED' }
+    const updated = await prisma.$transaction(async (tx) => {
+      const cancelled = await tx.order.update({
+        where: { id },
+        data: { status: 'CANCELLED' }
+      })
+      if (order.roomId) {
+        await refreshRoomOccupancyStatus(tx, order.roomId)
+      }
+      return cancelled
     })
     
     res.json(updated)
@@ -311,12 +340,21 @@ router.post('/:id/checkin', authMiddleware, merchantMiddleware, async (req: Auth
       return res.status(400).json({ error: '核销码错误' })
     }
     
-    const updated = await prisma.order.update({
-      where: { id },
-      data: {
-        status: 'ONGOING',
-        checkedInAt: new Date()
+    const updated = await prisma.$transaction(async (tx) => {
+      const checkedIn = await tx.order.update({
+        where: { id },
+        data: {
+          status: 'ONGOING',
+          checkedInAt: new Date()
+        }
+      })
+      if (order.roomId) {
+        await tx.room.update({
+          where: { id: order.roomId },
+          data: { status: 'IN_USE' }
+        })
       }
+      return checkedIn
     })
     
     res.json(updated)
@@ -351,9 +389,15 @@ router.post('/:id/complete', authMiddleware, merchantMiddleware, async (req: Aut
       return res.status(400).json({ error: '该订单状态不允许完成' })
     }
     
-    const updated = await prisma.order.update({
-      where: { id },
-      data: { status: 'COMPLETED' }
+    const updated = await prisma.$transaction(async (tx) => {
+      const completed = await tx.order.update({
+        where: { id },
+        data: { status: 'COMPLETED' }
+      })
+      if (order.roomId) {
+        await refreshRoomOccupancyStatus(tx, order.roomId)
+      }
+      return completed
     })
     
     res.json(updated)

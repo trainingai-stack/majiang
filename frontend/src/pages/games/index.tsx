@@ -1,94 +1,90 @@
-import { View, Text, Picker } from '@tarojs/components'
+import { View, Text, Image } from '@tarojs/components'
 import Taro, { useDidShow, usePullDownRefresh } from '@tarojs/taro'
-import { useState } from 'react'
-import { Game } from '../../types'
+import { useMemo, useState } from 'react'
+import { FriendContact, FriendRequest, Game, User } from '../../types'
 import api from '../../utils/request'
-import { getGameTypeText, getGameStatusText, formatTime } from '../../utils/format'
-import { regions, Region } from '../../data/regions'
+import imApi, { ImChannel } from '../../utils/im'
+import { formatRelativeTime, getGameStatusText } from '../../utils/format'
 import styles from './index.module.scss'
 
-const gameTypeOptions = [
-  { value: '', label: '全部' },
-  { value: 'SICHUAN', label: '四川麻将' },
-  { value: 'GUANGDONG', label: '广东麻将' },
-  { value: 'BEIJING', label: '北京麻将' },
-  { value: 'SHANGHAI', label: '上海麻将' },
-  { value: 'WUHAN', label: '武汉麻将' },
-  { value: 'CHANGSHA', label: '长沙麻将' },
-  { value: 'OTHER', label: '其他' }
-]
+type MessageCategory = 'all' | 'group' | 'private' | 'system'
 
-const statusOptions = [
-  { value: '', label: '全部' },
-  { value: 'PENDING', label: '待开始' },
-  { value: 'ONGOING', label: '进行中' },
-  { value: 'FINISHED', label: '已结束' }
-]
+interface MessageRow {
+  id: string
+  category: Exclude<MessageCategory, 'all'>
+  title: string
+  subtitle: string
+  time: string
+  badge?: string
+  unread?: boolean
+  avatarText: string
+  avatarUrl?: string
+  gameId?: string
+  channelId?: string
+  peerId?: string
+  peerName?: string
+  navigateUrl?: string
+}
 
-const priceRanges = [
-  { value: '', label: '全部', min: 0, max: 999999 },
-  { value: '0-50', label: '50元以下', min: 0, max: 50 },
-  { value: '50-100', label: '50-100元', min: 50, max: 100 },
-  { value: '100-200', label: '100-200元', min: 100, max: 200 },
-  { value: '200+', label: '200元以上', min: 200, max: 999999 }
+const categories: Array<{ key: MessageCategory; label: string }> = [
+  { key: 'all', label: '全部' },
+  { key: 'group', label: '组局' },
+  { key: 'private', label: '私信' },
+  { key: 'system', label: '系统' }
 ]
 
 export default function GamesPage() {
   const [games, setGames] = useState<Game[]>([])
+  const [contacts, setContacts] = useState<FriendContact[]>([])
+  const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([])
+  const [channels, setChannels] = useState<ImChannel[]>([])
+  const [activeCategory, setActiveCategory] = useState<MessageCategory>('all')
   const [loading, setLoading] = useState(true)
-  const [page, setPage] = useState(1)
-  const [hasMore, setHasMore] = useState(true)
-  
-  const [showFilters, setShowFilters] = useState(false)
-  const [filters, setFilters] = useState({
-    gameType: '',
-    provinceCode: '',
-    cityCode: '',
-    districtCode: '',
-    status: '',
-    priceRange: ''
-  })
-  const [regionIndex, setRegionIndex] = useState([0, 0, 0])
+  const [openingPeerId, setOpeningPeerId] = useState('')
+
+  const currentUser = useMemo(() => Taro.getStorageSync('userInfo') as User | null, [])
 
   useDidShow(() => {
-    fetchGames()
+    fetchMessages()
   })
 
   usePullDownRefresh(() => {
-    setPage(1)
-    setHasMore(true)
-    fetchGames().then(() => {
-      Taro.stopPullDownRefresh()
-    })
+    fetchMessages().finally(() => Taro.stopPullDownRefresh())
   })
 
-  const fetchGames = async (pageNum = 1) => {
+  const rows = useMemo(() => {
+    const allRows = [
+      ...buildSystemRows(),
+      ...buildFriendRequestRows(friendRequests),
+      ...buildGroupRows(games),
+      ...buildPrivateRows(channels, contacts, currentUser?.id)
+    ].sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
+
+    if (activeCategory === 'all') {
+      return allRows
+    }
+    return allRows.filter(row => row.category === activeCategory)
+  }, [activeCategory, channels, contacts, currentUser?.id, friendRequests, games])
+
+  const counts = useMemo(() => ({
+    group: games.length,
+    private: Math.max(channels.filter(channel => channel.type === 'direct' && channel.metadata?.directStatus === 'accepted').length, contacts.length),
+    system: 2 + friendRequests.length
+  }), [channels, contacts, friendRequests.length, games])
+
+  const fetchMessages = async () => {
     try {
       setLoading(true)
-      const params: any = { page: pageNum, limit: 10 }
-      
-      if (filters.gameType) params.gameType = filters.gameType
-      if (filters.status) params.status = filters.status
-      if (filters.provinceCode) params.province = filters.provinceCode
-      if (filters.cityCode) params.city = filters.cityCode
-      if (filters.districtCode) params.district = filters.districtCode
-      if (filters.priceRange) {
-        const range = priceRanges.find(r => r.value === filters.priceRange)
-        if (range) {
-          params.minPrice = range.min
-          params.maxPrice = range.max
-        }
-      }
-      
-      const res = await api.get<{ games: Game[], pagination: any }>('/api/games/nearby', params)
-      
-      if (pageNum === 1) {
-        setGames(res.games || [])
-      } else {
-        setGames(prev => [...prev, ...(res.games || [])])
-      }
-      
-      setHasMore(res.pagination?.page < res.pagination?.totalPages)
+      const [myGamesRes, contactsRes, requestRes, channelRes] = await Promise.all([
+        api.get<{ games: Game[] }>('/api/games/my', { limit: 12 }, { showError: false }).catch(() => ({ games: [] })),
+        api.get<{ contacts: FriendContact[] }>('/api/friend-contacts', undefined, { showError: false }).catch(() => ({ contacts: [] })),
+        api.get<{ requests: FriendRequest[] }>('/api/friend-contacts/requests', { direction: 'incoming' }, { showError: false }).catch(() => ({ requests: [] })),
+        imApi.listChannels().catch(() => [])
+      ])
+      setGames(myGamesRes.games || [])
+      setContacts(contactsRes.contacts || [])
+      setFriendRequests(requestRes.requests || [])
+      setChannels(channelRes || [])
     } catch (error) {
       console.error(error)
     } finally {
@@ -96,284 +92,239 @@ export default function GamesPage() {
     }
   }
 
-  const getCityList = (provinceIndex: number): Region[] => {
-    const province = regions[provinceIndex]
-    return province?.children || []
-  }
+  const handleRowClick = async (row: MessageRow) => {
+    if (row.category === 'group' && row.gameId) {
+      Taro.navigateTo({ url: `/pages/games/chat?id=${row.gameId}` })
+      return
+    }
 
-  const getDistrictList = (provinceIndex: number, cityIndex: number): Region[] => {
-    const city = getCityList(provinceIndex)[cityIndex]
-    return city?.children || []
-  }
+    if (row.category === 'private' && row.peerId) {
+      await openPrivateChat(row)
+      return
+    }
 
-  const getRegionRange = () => {
-    const cities = getCityList(regionIndex[0])
-    const districts = getDistrictList(regionIndex[0], regionIndex[1])
-    
-    return [
-      regions.map(p => p.name),
-      cities.map(c => c.name),
-      districts.map(d => d.name)
-    ]
-  }
+    if (row.navigateUrl) {
+      Taro.navigateTo({ url: row.navigateUrl })
+      return
+    }
 
-  const handleRegionChange = (e) => {
-    const [pIdx, cIdx, dIdx] = e.detail.value
-    setRegionIndex([pIdx, cIdx, dIdx])
-    
-    const province = regions[pIdx]
-    const city = province?.children?.[cIdx]
-    const district = city?.children?.[dIdx]
-    
-    setFilters({
-      ...filters,
-      provinceCode: province?.code || '',
-      cityCode: city?.code || '',
-      districtCode: district?.code || ''
+    Taro.showModal({
+      title: row.title,
+      content: row.subtitle,
+      showCancel: false,
+      confirmText: '知道了'
     })
   }
 
-  const handleGameTypeSelect = (value: string) => {
-    setFilters({ ...filters, gameType: value })
-  }
+  const openPrivateChat = async (row: MessageRow) => {
+    if (!row.peerId) return
 
-  const handleStatusSelect = (value: string) => {
-    setFilters({ ...filters, status: value })
-  }
+    try {
+      setOpeningPeerId(row.peerId)
+      const channel = row.channelId
+        ? { id: row.channelId }
+        : await imApi.createDirectChannel({
+          peerId: row.peerId,
+          metadata: { source: 'messages-tab' }
+        })
 
-  const handlePriceSelect = (value: string) => {
-    setFilters({ ...filters, priceRange: value })
-  }
-
-  const applyFilters = () => {
-    setShowFilters(false)
-    setPage(1)
-    setHasMore(true)
-    fetchGames(1)
-  }
-
-  const resetFilters = () => {
-    setFilters({
-      gameType: '',
-      provinceCode: '',
-      cityCode: '',
-      districtCode: '',
-      status: '',
-      priceRange: ''
-    })
-    setRegionIndex([0, 0, 0])
-  }
-
-  const getActiveFilterCount = () => {
-    let count = 0
-    if (filters.gameType) count++
-    if (filters.districtCode) count++
-    if (filters.status) count++
-    if (filters.priceRange) count++
-    return count
-  }
-
-  const goToDetail = (id: string) => {
-    Taro.navigateTo({ url: `/pages/games/detail?id=${id}` })
-  }
-
-  const goToCreate = () => {
-    Taro.navigateTo({ url: '/pages/games/create' })
-  }
-
-  const handleScrollToLower = () => {
-    if (hasMore && !loading) {
-      const nextPage = page + 1
-      setPage(nextPage)
-      fetchGames(nextPage)
+      Taro.navigateTo({
+        url: `/pages/user/direct-chat?channelId=${channel.id}&peerId=${row.peerId}&name=${encodeURIComponent(row.peerName || row.title)}&avatar=${encodeURIComponent(row.avatarUrl || '')}`
+      })
+    } catch (error: any) {
+      Taro.showToast({ title: error.message || '进入私信失败', icon: 'none' })
+    } finally {
+      setOpeningPeerId('')
     }
   }
 
   return (
-    <View className={styles['games-page']}>
-      <View className={styles['filter-bar']}>
-        <View className={styles['filter-trigger']} onClick={() => setShowFilters(true)}>
-          <Text className={styles['filter-icon']}>🔍</Text>
-          <Text className={styles['filter-text']}>筛选</Text>
-          {getActiveFilterCount() > 0 && (
-            <View className={styles['filter-badge']}>{getActiveFilterCount()}</View>
-          )}
-        </View>
-        
-        {getActiveFilterCount() > 0 && (
-          <View className={styles['filter-tags']}>
-            {filters.gameType && (
-              <View className={styles['active-tag']}>
-                {gameTypeOptions.find(o => o.value === filters.gameType)?.label}
-              </View>
-            )}
-            {filters.status && (
-              <View className={styles['active-tag']}>
-                {statusOptions.find(o => o.value === filters.status)?.label}
-              </View>
-            )}
-            {filters.priceRange && (
-              <View className={styles['active-tag']}>
-                {priceRanges.find(o => o.value === filters.priceRange)?.label}
-              </View>
-            )}
-          </View>
-        )}
+    <View className={styles['messages-page']}>
+      <View className={styles.header}>
+        <Text className={styles.title}>消息</Text>
       </View>
 
-      <View className={styles['game-list']}>
-        {loading && games.length === 0 ? (
-          <View className={styles['loading']}>加载中...</View>
-        ) : games.length === 0 ? (
+      <View className={styles['category-tabs']}>
+        {categories.map(item => (
+          <View
+            key={item.key}
+            className={`${styles['category-tab']} ${activeCategory === item.key ? styles.active : ''}`}
+            onClick={() => setActiveCategory(item.key)}
+          >
+            <Text>{categoryLabel(item, counts, rows.length)}</Text>
+          </View>
+        ))}
+      </View>
+
+      <View className={styles['message-list']}>
+        {loading ? (
+          <View className={styles.loading}>加载中...</View>
+        ) : rows.length === 0 ? (
           <View className={styles['empty-state']}>
-            <Text className={styles['empty-icon']}>🎲</Text>
-            <Text className={styles['empty-text']}>暂无组局</Text>
-            <View className={styles['empty-btn']} onClick={goToCreate}>发起组局</View>
+            <Text className={styles['empty-title']}>暂无消息</Text>
+            <Text className={styles['empty-desc']}>参加一局或添加好友后，消息会在这里汇总。</Text>
+            <View className={styles['empty-btn']} onClick={() => Taro.switchTab({ url: '/pages/index/index' })}>去广场看看</View>
           </View>
         ) : (
-          games.map(game => (
-            <View key={game.id} className={styles['game-card']} onClick={() => goToDetail(game.id)}>
-              <View className={styles['game-header']}>
-                <Text className={styles['game-title']}>{game.title}</Text>
-                <View className={`${styles['game-status']} ${styles[`status-${game.status.toLowerCase()}`]}`}>
-                  {getGameStatusText(game.status)}
+          rows.map(row => (
+            <View key={row.id} className={styles['message-row']} onClick={() => handleRowClick(row)}>
+              <Avatar row={row} />
+              <View className={styles['message-main']}>
+                <View className={styles['message-title-row']}>
+                  <Text className={styles['message-title']}>{row.title}</Text>
+                  <Text className={styles.time}>{formatRelativeTime(row.time)}</Text>
+                </View>
+                <Text className={styles.subtitle}>{row.subtitle}</Text>
+                <View className={styles['message-meta']}>
+                  <Text className={`${styles.badge} ${styles[row.category]}`}>{row.badge || categoryText(row.category)}</Text>
+                  {row.peerId && openingPeerId === row.peerId ? <Text className={styles.opening}>进入中</Text> : null}
                 </View>
               </View>
-              
-              <View className={styles['game-tags']}>
-                <View className={styles.tag}>{getGameTypeText(game.gameType)}</View>
-                <View className={styles.tag}>{game.currentPlayers}/{game.maxPlayers}人</View>
-                {game.isPrivate && <View className={`${styles.tag} ${styles['tag-private']}`}>私密</View>}
-              </View>
-              
-              <View className={styles['game-detail']}>
-                <View className={styles['detail-item']}>
-                  <Text className={styles['detail-icon']}>🕐</Text>
-                  <Text className={styles['detail-text']}>{formatTime(game.scheduledTime)}</Text>
-                </View>
-                {game.location && (
-                  <View className={styles['detail-item']}>
-                    <Text className={styles['detail-icon']}>📍</Text>
-                    <Text className={styles['detail-text']}>{game.location}</Text>
-                  </View>
-                )}
-                {game.deposit && (
-                  <View className={styles['detail-item']}>
-                    <Text className={styles['detail-icon']}>💰</Text>
-                    <Text className={styles['detail-text']}>押金 ¥{game.deposit}</Text>
-                  </View>
-                )}
-              </View>
-              
-              {game.participants && game.participants.length > 0 && (
-                <View className={styles['game-participants']}>
-                  {game.participants.slice(0, 4).map((p, index) => (
-                    <View key={p.id} className={styles['participant-avatar']} style={{ zIndex: 4 - index }}>
-                      <Text>{p.user?.nickname?.charAt(0) || '?'}</Text>
-                    </View>
-                  ))}
-                  {game.participants.length > 4 && (
-                    <View className={styles['participant-more']}>+{game.participants.length - 4}</View>
-                  )}
-                </View>
-              )}
+              {row.unread && <View className={styles['unread-dot']} />}
             </View>
           ))
         )}
-        
-        {hasMore && games.length > 0 && !loading && (
-          <View className={styles['load-more']} onClick={handleScrollToLower}>加载更多</View>
-        )}
-        
-        {loading && games.length > 0 && (
-          <View className={styles['loading-more']}>加载中...</View>
-        )}
-        
-        {!hasMore && games.length > 0 && (
-          <View className={styles['no-more']}>没有更多了</View>
-        )}
       </View>
-
-      <View className={styles['create-btn']} onClick={goToCreate}>
-        <Text className={styles['create-icon']}>+</Text>
-      </View>
-
-      {showFilters && (
-        <View className={styles['filter-overlay']} onClick={() => setShowFilters(false)}>
-          <View className={styles['filter-panel']} onClick={(e) => e.stopPropagation()}>
-            <View className={styles['filter-header']}>
-              <Text className={styles['filter-title']}>筛选条件</Text>
-              <Text className={styles['filter-reset']} onClick={resetFilters}>重置</Text>
-            </View>
-            
-            <View className={styles['filter-body']}>
-              <View className={styles['filter-item']}>
-                <Text className={styles['filter-label']}>麻将种类</Text>
-                <View className={styles['tag-grid']}>
-                  {gameTypeOptions.map(option => (
-                    <View
-                      key={option.value}
-                      className={`${styles['select-tag']} ${filters.gameType === option.value ? styles.active : ''}`}
-                      onClick={() => handleGameTypeSelect(option.value)}
-                    >
-                      <Text>{option.label}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-              
-              <View className={styles['filter-item']}>
-                <Text className={styles['filter-label']}>地区</Text>
-                <Picker mode='multiSelector' range={getRegionRange()} value={regionIndex} onChange={handleRegionChange}>
-                  <View className={styles['picker-value']}>
-                    <Text>
-                      {regions[regionIndex[0]]?.name || '请选择'}
-                      {getCityList(regionIndex[0])[regionIndex[1]]?.name || ''}
-                      {getDistrictList(regionIndex[0], regionIndex[1])[regionIndex[2]]?.name || ''}
-                    </Text>
-                    <Text className={styles['picker-arrow']}>›</Text>
-                  </View>
-                </Picker>
-              </View>
-              
-              <View className={styles['filter-item']}>
-                <Text className={styles['filter-label']}>状态</Text>
-                <View className={styles['tag-grid']}>
-                  {statusOptions.map(option => (
-                    <View
-                      key={option.value}
-                      className={`${styles['select-tag']} ${filters.status === option.value ? styles.active : ''}`}
-                      onClick={() => handleStatusSelect(option.value)}
-                    >
-                      <Text>{option.label}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-              
-              <View className={styles['filter-item']}>
-                <Text className={styles['filter-label']}>价格区间</Text>
-                <View className={styles['tag-grid']}>
-                  {priceRanges.map(option => (
-                    <View
-                      key={option.value}
-                      className={`${styles['select-tag']} ${filters.priceRange === option.value ? styles.active : ''}`}
-                      onClick={() => handlePriceSelect(option.value)}
-                    >
-                      <Text>{option.label}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-            </View>
-            
-            <View className={styles['filter-footer']}>
-              <View className={styles['filter-cancel']} onClick={() => setShowFilters(false)}>取消</View>
-              <View className={styles['filter-confirm']} onClick={applyFilters}>确定</View>
-            </View>
-          </View>
-        </View>
-      )}
     </View>
   )
+}
+
+function Avatar({ row }: { row: MessageRow }) {
+  if (row.avatarUrl) {
+    return <Image className={styles.avatar} src={getAssetUrl(row.avatarUrl)} mode='aspectFill' />
+  }
+
+  return (
+    <View className={`${styles.avatar} ${styles[`avatar-${row.category}`]}`}>
+      <Text>{row.avatarText}</Text>
+    </View>
+  )
+}
+
+function buildSystemRows(): MessageRow[] {
+  const now = new Date().toISOString()
+  return [
+    {
+      id: 'system-credit',
+      category: 'system',
+      title: '系统消息',
+      subtitle: '实名认证、信用分和支付规则会影响发起组局、进局和预约。',
+      time: now,
+      badge: '系统',
+      avatarText: '系'
+    },
+    {
+      id: 'system-safety',
+      category: 'system',
+      title: '系统消息',
+      subtitle: '线下打牌请确认门店、时间和费用，异常行为可在对局内举报。',
+      time: now,
+      badge: '系统',
+      avatarText: '系'
+    }
+  ]
+}
+
+function buildFriendRequestRows(requests: FriendRequest[]): MessageRow[] {
+  return requests.map(request => {
+    const requesterName = request.requester?.nickname || '麻友'
+    return {
+      id: `friend-request-${request.id}`,
+      category: 'system',
+      title: '好友申请',
+      subtitle: `${requesterName}：${request.message || '想加你为好友，一起组局。'}`,
+      time: request.updatedAt || request.createdAt,
+      badge: '申请',
+      unread: true,
+      avatarText: '友',
+      avatarUrl: request.requester?.avatar,
+      navigateUrl: '/pages/user/friends'
+    }
+  })
+}
+
+function buildGroupRows(games: Game[]): MessageRow[] {
+  return games.map(game => {
+    const seatsLeft = Math.max(game.maxPlayers - game.currentPlayers, 0)
+    return {
+      id: `game-${game.id}`,
+      category: 'group',
+      title: game.title,
+      subtitle: `${getGameStatusText(game.status)} · ${game.currentPlayers}/${game.maxPlayers}人 · ${seatsLeft > 0 ? `还差${seatsLeft}人` : '人数已满'}`,
+      time: game.updatedAt || game.scheduledTime || game.createdAt,
+      badge: '组局',
+      unread: game.status === 'PENDING' && seatsLeft > 0,
+      avatarText: '局',
+      gameId: game.id
+    }
+  })
+}
+
+function buildPrivateRows(channels: ImChannel[], contacts: FriendContact[], currentUserId?: string): MessageRow[] {
+  const directChannels = channels.filter(channel => channel.type === 'direct' && channel.metadata?.directStatus === 'accepted')
+  const rows: MessageRow[] = directChannels.map(channel => {
+    const peerId = channel.participantIds.find(id => id !== currentUserId) || ''
+    const contact = contacts.find(item => item.targetId === peerId)
+    const peer = contact?.target
+    const peerName = contact?.remark || peer?.nickname || '麻友'
+    return {
+      id: `direct-${channel.id}`,
+      category: 'private' as const,
+      title: peerName,
+      subtitle: '私信会话，点击继续聊天',
+      time: channel.updatedAt || channel.createdAt,
+      badge: '私信',
+      avatarText: peerName.charAt(0) || '私',
+      avatarUrl: peer?.avatar,
+      channelId: channel.id,
+      peerId,
+      peerName
+    }
+  })
+
+  const channelPeerIds = new Set(rows.map(row => row.peerId).filter(Boolean))
+  contacts.forEach(contact => {
+    if (!contact.targetId || channelPeerIds.has(contact.targetId)) return
+    const peerName = contact.remark || contact.target?.nickname || '麻友'
+    rows.push({
+      id: `contact-${contact.targetId}`,
+      category: 'private',
+      title: peerName,
+      subtitle: `${contact.groupName || '好友'} · 点击发起私信`,
+      time: contact.updatedAt || contact.createdAt,
+      badge: '好友',
+      avatarText: peerName.charAt(0) || '私',
+      avatarUrl: contact.target?.avatar,
+      peerId: contact.targetId,
+      peerName
+    })
+  })
+
+  return rows
+}
+
+function categoryText(category: Exclude<MessageCategory, 'all'>) {
+  const text = {
+    group: '组局',
+    private: '私信',
+    system: '系统'
+  }
+  return text[category]
+}
+
+function categoryLabel(
+  item: { key: MessageCategory; label: string },
+  counts: { group: number; private: number; system: number },
+  total: number
+) {
+  if (item.key === 'all') return `${item.label} ${total}`
+  return `${item.label} ${counts[item.key]}`
+}
+
+function getAssetUrl(url: string) {
+  if (/^(https?:)?\/\//.test(url) || url.startsWith('data:')) {
+    return url
+  }
+
+  return `${api.getBaseUrl()}${url.startsWith('/') ? url : `/${url}`}`
 }

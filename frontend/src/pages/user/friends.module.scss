@@ -1,0 +1,175 @@
+.friends-page {
+  min-height: 100vh;
+  background: #f5f7fb;
+  padding-bottom: 36px;
+}
+
+.section {
+  margin: 16px 22px 0;
+  padding: 24px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+}
+
+.section-title {
+  display: block;
+  font-size: 29px;
+  color: #111827;
+  font-weight: 800;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.count {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 17px;
+  background: #f0f0a8;
+  color: #181818;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 34px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.input {
+  width: 100%;
+  height: 68px;
+  margin-top: 18px;
+  padding: 0 18px;
+  border-radius: 8px;
+  background: #e4f0f0;
+  font-size: 26px;
+  box-sizing: border-box;
+}
+
+.edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.primary-btn,
+.ghost-btn {
+  width: 96px;
+  height: 68px;
+  line-height: normal;
+  border-radius: 8px;
+  font-size: 24px;
+  margin: 0;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+
+  &::after {
+    border: none;
+  }
+}
+
+.primary-btn {
+  background: #003030;
+  color: #fff;
+}
+
+.ghost-btn {
+  background: #e4f0f0;
+  color: #003030;
+}
+
+.friend-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 0;
+  border-bottom: 1px solid #eef2f7;
+  min-width: 0;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.request-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 0;
+  border-bottom: 1px solid #e4f0f0;
+  min-width: 0;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #e0f2fe;
+  color: #003030;
+  font-size: 30px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.info {
+  flex: 1;
+  min-width: 0;
+}
+
+.nickname {
+  display: block;
+  font-size: 28px;
+  color: #181818;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  display: block;
+  margin-top: 8px;
+  font-size: 22px;
+  color: #60909c;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.loading,
+.empty {
+  padding: 44px 0;
+  text-align: center;
+  color: #78a8a8;
+  font-size: 26px;
+  line-height: 1.45;
+}
+
+.request-empty {
+  padding: 24px 0 4px;
+  color: #60909c;
+  font-size: 25px;
+}

@@ -22,12 +22,12 @@ export default function MerchantOrders() {
     fetchOrders()
   })
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (tabKey = activeTab) => {
     try {
       setLoading(true)
       const params: any = { page: 1, limit: 20 }
-      if (activeTab !== 'all') {
-        params.status = activeTab
+      if (tabKey !== 'all') {
+        params.status = tabKey
       }
       
       const res = await api.get<{ orders: Order[] }>('/api/orders/merchant/my', params)
@@ -41,7 +41,7 @@ export default function MerchantOrders() {
 
   const handleTabChange = (key: string) => {
     setActiveTab(key)
-    setTimeout(() => fetchOrders(), 0)
+    fetchOrders(key)
   }
 
   const handleCheckin = async (order: Order) => {

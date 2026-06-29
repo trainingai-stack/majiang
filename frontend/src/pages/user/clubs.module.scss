@@ -1,0 +1,191 @@
+.page {
+  min-height: 100vh;
+  background: #f5f7fb;
+  padding-bottom: 36px;
+}
+
+.header {
+  padding: 40px 28px 58px;
+  background: linear-gradient(135deg, #0f766e 0%, #003030 100%);
+  color: #fff;
+}
+
+.title {
+  display: block;
+  font-size: 40px;
+  font-weight: 800;
+}
+
+.subtitle {
+  display: block;
+  margin-top: 10px;
+  font-size: 25px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.panel {
+  margin: 22px 22px 0;
+  padding: 24px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+}
+
+.panelTitle {
+  display: block;
+  margin-bottom: 18px;
+  font-size: 29px;
+  color: #111827;
+  font-weight: 800;
+}
+
+.input,
+.searchInput {
+  height: 68px;
+  padding: 0 18px;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  background: #e4f0f0;
+  font-size: 26px;
+}
+
+.search {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.searchInput {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.searchBtn,
+.primaryBtn,
+.ghostBtn,
+.primarySmallBtn {
+  height: 68px;
+  line-height: normal;
+  border-radius: 8px;
+  font-size: 24px;
+  margin: 0;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+
+  &::after {
+    border: none;
+  }
+}
+
+.searchBtn,
+.primarySmallBtn {
+  width: 116px;
+  flex-shrink: 0;
+}
+
+.primaryBtn,
+.searchBtn,
+.primarySmallBtn {
+  background: #003030;
+  color: #fff;
+}
+
+.primaryBtn {
+  width: 100%;
+}
+
+.ghostBtn {
+  width: 116px;
+  flex-shrink: 0;
+  background: #e4f0f0;
+  color: #003030;
+}
+
+.clubCard {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 0;
+  border-bottom: 1px solid #eef2f7;
+  min-width: 0;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.clubMain {
+  flex: 1;
+  min-width: 0;
+}
+
+.clubName {
+  display: block;
+  font-size: 30px;
+  color: #181818;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clubMeta,
+.clubDesc {
+  display: block;
+  margin-top: 8px;
+  font-size: 23px;
+  color: #60909c;
+  line-height: 1.4;
+}
+
+.memberRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 0;
+  border-bottom: 1px solid #eef2f7;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 28px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.memberInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.memberName {
+  display: block;
+  font-size: 28px;
+  color: #181818;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty,
+.loading {
+  padding: 40px 0;
+  text-align: center;
+  color: #78a8a8;
+  font-size: 26px;
+}

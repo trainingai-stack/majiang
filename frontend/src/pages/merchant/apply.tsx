@@ -1,4 +1,4 @@
-import { View, Text, Input, Button } from '@tarojs/components'
+import { View, Text, Input, Button, Image } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useState } from 'react'
 import api from '../../utils/request'
@@ -11,12 +11,66 @@ export default function MerchantApplyPage() {
     address: '',
     description: '',
     legalPersonName: '',
-    legalPersonId: ''
+    legalPersonId: '',
+    licenseUrl: ''
   })
   const [loading, setLoading] = useState(false)
+  const [uploadingLicense, setUploadingLicense] = useState(false)
 
   const handleInputChange = (field: string, value: string) => {
     setForm(prev => ({ ...prev, [field]: value }))
+  }
+
+  const getAssetUrl = (url: string) => {
+    if (/^(https?:)?\/\//.test(url) || url.startsWith('data:')) {
+      return url
+    }
+
+    return `${api.getBaseUrl()}${url.startsWith('/') ? url : `/${url}`}`
+  }
+
+  const handleChooseLicense = () => {
+    if (uploadingLicense) return
+
+    Taro.chooseImage({
+      count: 1,
+      sizeType: ['compressed'],
+      sourceType: ['album', 'camera'],
+      success: async (res) => {
+        const filePath = res.tempFilePaths[0]
+        if (filePath) {
+          await uploadLicense(filePath)
+        }
+      }
+    })
+  }
+
+  const uploadLicense = async (filePath: string) => {
+    try {
+      setUploadingLicense(true)
+      Taro.showLoading({ title: '上传中...' })
+
+      const token = Taro.getStorageSync('token')
+      const res = await Taro.uploadFile({
+        url: `${api.getBaseUrl()}/api/upload?type=merchant-license`,
+        filePath,
+        name: 'file',
+        header: token ? { Authorization: `Bearer ${token}` } : {}
+      })
+
+      const data = JSON.parse(res.data || '{}')
+      if (res.statusCode >= 400 || !data.url) {
+        throw new Error(data.error || data.message || '上传失败')
+      }
+
+      setForm(prev => ({ ...prev, licenseUrl: data.url }))
+      Taro.showToast({ title: '营业执照已上传', icon: 'success' })
+    } catch (error: any) {
+      Taro.showToast({ title: error.message || '上传失败', icon: 'none' })
+    } finally {
+      Taro.hideLoading()
+      setUploadingLicense(false)
+    }
   }
 
   const handleSubmit = async () => {
@@ -27,6 +81,11 @@ export default function MerchantApplyPage() {
     
     if (!/^1[3-9]\d{9}$/.test(form.phone)) {
       Taro.showToast({ title: '请输入正确的手机号', icon: 'none' })
+      return
+    }
+
+    if (!form.licenseUrl) {
+      Taro.showToast({ title: '请上传营业执照', icon: 'none' })
       return
     }
     
@@ -98,6 +157,35 @@ export default function MerchantApplyPage() {
           </View>
         </View>
       </View>
+
+      <View className={styles['form-section']}>
+        <View className={styles['section-title']}>经营资质</View>
+        <View className={styles['form-group']}>
+          <View className={`${styles['form-item']} ${styles['license-item']}`}>
+            <View className={styles['license-header']}>
+              <Text className={styles.label}>营业执照</Text>
+              <Text className={styles['required-text']}>必传</Text>
+            </View>
+            {form.licenseUrl ? (
+              <View className={styles['license-preview']}>
+                <Image className={styles['license-image']} src={getAssetUrl(form.licenseUrl)} mode='aspectFill' />
+                <View className={styles['license-actions']}>
+                  <Text className={styles['license-status']}>已上传，审核时将同步给后台</Text>
+                  <View className={styles['license-change-btn']} onClick={handleChooseLicense}>
+                    {uploadingLicense ? '上传中' : '重新上传'}
+                  </View>
+                </View>
+              </View>
+            ) : (
+              <View className={styles['license-uploader']} onClick={handleChooseLicense}>
+                <Text className={styles['upload-icon']}>+</Text>
+                <Text className={styles['upload-title']}>{uploadingLicense ? '上传中...' : '上传营业执照'}</Text>
+                <Text className={styles['upload-tip']}>支持拍照或从相册选择，图片需清晰完整</Text>
+              </View>
+            )}
+          </View>
+        </View>
+      </View>
       
       <View className={styles['form-section']}>
         <View className={styles['section-title']}>法人信息</View>
@@ -136,9 +224,9 @@ export default function MerchantApplyPage() {
           className={styles['submit-btn']}
           onClick={handleSubmit}
           loading={loading}
-          disabled={loading}
+          disabled={loading || uploadingLicense}
         >
-          提交申请
+          {uploadingLicense ? '营业执照上传中' : '提交申请'}
         </Button>
       </View>
     </View>

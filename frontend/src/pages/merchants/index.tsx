@@ -1,4 +1,4 @@
-import { View, Text, Input } from '@tarojs/components'
+import { View, Text, Input, Image } from '@tarojs/components'
 import Taro, { useDidShow, usePullDownRefresh } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
 import { Merchant } from '../../types'
@@ -7,6 +7,27 @@ import api from '../../utils/request'
 import { getCurrentLocation, getStoredLocation, storeLocation, LocationInfo } from '../../utils/location'
 import RegionPicker from '../../components/RegionPicker'
 import styles from './index.module.scss'
+
+const parseImageList = (images?: string) => {
+  return (images || '').split(',').map(image => image.trim()).filter(Boolean)
+}
+
+const getVenueCover = (merchant: Merchant) => {
+  const merchantCover = parseImageList(merchant.images)[0]
+  const roomCover = (merchant.rooms || [])
+    .map(room => parseImageList(room.images)[0])
+    .find(Boolean)
+
+  return merchantCover || roomCover || merchant.logo || ''
+}
+
+const getVenuePrice = (merchant: Merchant) => {
+  const prices = (merchant.rooms || [])
+    .map(room => room.hourlyPrice)
+    .filter(price => typeof price === 'number' && price > 0)
+
+  return prices.length > 0 ? Math.min(...prices) : 60
+}
 
 export default function MerchantsPage() {
   const [merchants, setMerchants] = useState<Merchant[]>([])
@@ -19,6 +40,9 @@ export default function MerchantsPage() {
   const [locationInfo, setLocationInfo] = useState<LocationInfo | null>(null)
   const [showRegionPicker, setShowRegionPicker] = useState(false)
   const [isLocating, setIsLocating] = useState(false)
+  const [bookingGameId, setBookingGameId] = useState('')
+  const [bookingGameTitle, setBookingGameTitle] = useState('')
+  const [bookingReturnToCreate, setBookingReturnToCreate] = useState(false)
 
   const filters = [
     { key: 'all', label: '全部' },
@@ -29,6 +53,9 @@ export default function MerchantsPage() {
   ]
 
   useDidShow(() => {
+    setBookingGameId(Taro.getStorageSync('bookingForGameId') || '')
+    setBookingGameTitle(Taro.getStorageSync('bookingForGameTitle') || '')
+    setBookingReturnToCreate(Taro.getStorageSync('bookingReturnToCreateGame') === '1')
     initLocation()
   })
 
@@ -44,7 +71,7 @@ export default function MerchantsPage() {
     const stored = getStoredLocation()
     if (stored) {
       setLocationInfo(stored)
-      fetchMerchants()
+      fetchMerchants(true, stored)
     } else {
       await handleAutoLocate()
     }
@@ -58,7 +85,9 @@ export default function MerchantsPage() {
     if (location) {
       setLocationInfo(location)
       storeLocation(location)
-      fetchMerchants()
+      setPage(1)
+      setHasMore(true)
+      fetchMerchants(true, location)
     } else {
       const defaultLocation: LocationInfo = {
         province: { code: '110000', name: '北京市' },
@@ -68,20 +97,24 @@ export default function MerchantsPage() {
         longitude: 0
       }
       setLocationInfo(defaultLocation)
-      fetchMerchants()
+      storeLocation(defaultLocation)
+      setPage(1)
+      setHasMore(true)
+      fetchMerchants(true, defaultLocation)
     }
   }
 
-  const fetchMerchants = async (refresh = false) => {
+  const fetchMerchants = async (refresh = false, locationOverride?: LocationInfo | null) => {
     try {
       setLoading(refresh)
       const currentPage = refresh ? 1 : page
+      const currentLocation = locationOverride === undefined ? locationInfo : locationOverride
       const res = await api.get<{ merchants: Merchant[], pagination: any }>('/api/merchants/nearby', {
         page: currentPage,
         limit: 10,
-        province: locationInfo?.province?.code,
-        city: locationInfo?.city?.code,
-        district: locationInfo?.district?.code
+        province: currentLocation?.province?.code,
+        city: currentLocation?.city?.code,
+        district: currentLocation?.district?.code
       })
       
       if (refresh) {
@@ -131,15 +164,25 @@ export default function MerchantsPage() {
     storeLocation(newLocation)
     setPage(1)
     setHasMore(true)
-    fetchMerchants(true)
+    fetchMerchants(true, newLocation)
   }, [locationInfo])
 
   const goToDetail = (id: string) => {
-    Taro.navigateTo({ url: `/pages/merchants/detail?id=${id}` })
+    const query = bookingGameId ? `&gameId=${bookingGameId}` : ''
+    Taro.navigateTo({ url: `/pages/merchants/detail?id=${id}${query}` })
   }
 
-  const getStatusText = (status: number) => {
-    return status === 1 ? '营业中' : '休息中'
+  const clearBookingGame = () => {
+    Taro.removeStorageSync('bookingForGameId')
+    Taro.removeStorageSync('bookingForGameTitle')
+    Taro.removeStorageSync('bookingReturnToCreateGame')
+    setBookingGameId('')
+    setBookingGameTitle('')
+    setBookingReturnToCreate(false)
+  }
+
+  const getStatusText = (merchant: Merchant) => {
+    return merchant.status === 'APPROVED' ? '营业中' : '休息中'
   }
 
   const getLocationText = () => {
@@ -151,9 +194,17 @@ export default function MerchantsPage() {
 
   return (
     <View className={styles['venues-page']}>
-      <View className={styles['page-header']}>
-        <Text className={styles['page-title']}>棋牌室</Text>
-      </View>
+      {(bookingGameId || bookingReturnToCreate) && (
+        <View className={styles['booking-context']}>
+          <View>
+            <Text className={styles['booking-context-title']}>{bookingGameId ? '正在为组局订房' : '订完回到创建组局'}</Text>
+            <Text className={styles['booking-context-desc']}>
+              {bookingGameId ? (bookingGameTitle || '选择房间后会同步到组局，并推送到群聊') : '选择房间并支付后，会自动回到创建页使用这个房间'}
+            </Text>
+          </View>
+          <Text className={styles['booking-context-clear']} onClick={clearBookingGame}>取消</Text>
+        </View>
+      )}
 
       <View className={styles['search-section']}>
         <View className={styles['search-box']}>
@@ -168,10 +219,16 @@ export default function MerchantsPage() {
         </View>
       </View>
 
-      <View className={styles['location-section']} onClick={handleLocationClick}>
-        <View className={`${styles['location-icon']} ${isLocating ? styles.locating : ''}`} />
-        <Text className={styles['location-text']}>{getLocationText()}</Text>
-        <View className={styles['location-arrow']} />
+      <View className={styles['location-row']}>
+        <View className={styles['location-section']} onClick={handleLocationClick}>
+          <View className={styles['location-icon']} />
+          <Text className={styles['location-text']}>{getLocationText()}</Text>
+          <View className={styles['location-arrow']} />
+        </View>
+        <View className={`${styles['locate-button']} ${isLocating ? styles.locating : ''}`} onClick={handleAutoLocate}>
+          <View className={styles['locate-icon']} />
+          <Text className={styles['locate-text']}>{isLocating ? '定位中' : '定位'}</Text>
+        </View>
       </View>
 
       <View className={styles['filter-tags']}>
@@ -203,6 +260,9 @@ export default function MerchantsPage() {
               onClick={() => goToDetail(merchant.id)}
             >
               <View className={styles['venue-image']}>
+                {getVenueCover(merchant) ? (
+                  <Image className={styles['venue-cover']} src={getVenueCover(merchant)} mode='aspectFill' />
+                ) : null}
                 <View className={styles['venue-rating']}>
                   <View className={styles['rating-star']} />
                   <Text className={styles['rating-value']}>{merchant.rating?.toFixed(1) || '4.5'}</Text>
@@ -211,8 +271,8 @@ export default function MerchantsPage() {
               <View className={styles['venue-info']}>
                 <View className={styles['venue-header']}>
                   <Text className={styles['venue-name']}>{merchant.name}</Text>
-                  <Text className={`${styles['venue-status']} ${styles[`status-${merchant.status === 1 ? 'open' : 'closed'}`]}`}>
-                    {getStatusText(merchant.status || 1)}
+                  <Text className={`${styles['venue-status']} ${styles[`status-${merchant.status === 'APPROVED' ? 'open' : 'closed'}`]}`}>
+                    {getStatusText(merchant)}
                   </Text>
                 </View>
                 <View className={styles['venue-features']}>
@@ -227,7 +287,7 @@ export default function MerchantsPage() {
                   </View>
                   <View className={styles['venue-price']}>
                     <Text className={styles['price-unit']}>¥</Text>
-                    <Text className={styles['price-value']}>{merchant.pricePerHour || 60}</Text>
+                    <Text className={styles['price-value']}>{getVenuePrice(merchant)}</Text>
                     <Text className={styles['price-unit']}>/小时</Text>
                   </View>
                 </View>

@@ -1,9 +1,14 @@
 node_modules/
 dist/
 .env
+*.pem
+*.key
+*.p12
 *.log
 *.db
 *.db-journal
 .swc/
 uploads/
+test-results/
+playwright-report/
 .DS_Store

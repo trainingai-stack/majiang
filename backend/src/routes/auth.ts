@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken'
 import { body, validationResult } from 'express-validator'
 import prisma from '../db'
 import { authMiddleware, AuthRequest } from '../middleware/auth'
+import { WechatAuthError, loginWithWechatMiniProgram } from '../services/wechatAuth'
 
 const router = Router()
 
@@ -218,6 +219,10 @@ router.get('/me', authMiddleware, async (req: AuthRequest, res: Response) => {
       gamePreference: user.gamePreference,
       skillLevel: user.skillLevel,
       personalityTags: user.personalityTags ? JSON.parse(user.personalityTags) : [],
+      playStyleTags: parseJsonArray(user.playStyleTags),
+      activeTimeTags: parseJsonArray(user.activeTimeTags),
+      preferredGameTypes: parseJsonArray(user.preferredGameTypes),
+      lifestyleTags: parseJsonArray(user.lifestyleTags),
       totalGames: user.totalGames,
       winCount: user.winCount,
       totalScore: user.totalScore,
@@ -231,17 +236,33 @@ router.get('/me', authMiddleware, async (req: AuthRequest, res: Response) => {
 
 router.post('/wechat-login', async (req: Request, res: Response) => {
   try {
-    const { code } = req.body
-    
-    if (!code) {
-      return res.status(400).json({ error: '缺少code参数' })
-    }
-    
-    res.status(501).json({ error: '微信登录功能待实现' })
+    const result = await loginWithWechatMiniProgram({
+      code: req.body.code,
+      phoneCode: req.body.phoneCode,
+      encryptedData: req.body.encryptedData,
+      iv: req.body.iv,
+      nickname: req.body.nickname,
+      avatar: req.body.avatar
+    })
+    res.json(result)
   } catch (error) {
     console.error(error)
+    if (error instanceof WechatAuthError) {
+      return res.status(error.statusCode).json({ error: error.message })
+    }
     res.status(500).json({ error: '微信登录失败' })
   }
 })
+
+function parseJsonArray(value?: string | null): string[] {
+  if (!value) return []
+
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
 
 export default router

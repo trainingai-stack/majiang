@@ -1,0 +1,242 @@
+:root {
+  --brand-ink: #003030;
+  --brand-teal: #60909c;
+  --brand-yellow: #f0f0a8;
+  --mint-surface: #f0fcfc;
+  --mint-border: #cce4e4;
+  --soft-border: #e4f0f0;
+  --app-bg: #f5f5f5;
+  --panel-bg: #fcfcfc;
+  --text-main: #181818;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--app-bg);
+  color: var(--text-main);
+}
+
+.admin-root {
+  min-height: 100vh;
+}
+
+.admin-sider {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: auto;
+}
+
+.admin-sider .ant-menu-dark .ant-menu-submenu-selected > .ant-menu-submenu-title,
+.admin-sider .ant-menu-dark .ant-menu-submenu-open > .ant-menu-submenu-title {
+  color: #fcfcfc;
+}
+
+.admin-sider .ant-menu-dark .ant-menu-submenu-selected > .ant-menu-submenu-title .ant-menu-item-icon,
+.admin-sider .ant-menu-dark .ant-menu-submenu-selected > .ant-menu-submenu-title .ant-menu-submenu-arrow,
+.admin-sider .ant-menu-dark .ant-menu-submenu-open > .ant-menu-submenu-title .ant-menu-item-icon,
+.admin-sider .ant-menu-dark .ant-menu-submenu-open > .ant-menu-submenu-title .ant-menu-submenu-arrow {
+  color: #fcfcfc;
+}
+
+.ant-select-dropdown .ant-select-item-option-selected {
+  color: #fcfcfc;
+}
+
+.ant-select-dropdown .ant-select-item-option-selected .ant-select-item-option-content,
+.ant-select-dropdown .ant-select-item-option-selected .ant-select-item-option-state {
+  color: #fcfcfc;
+}
+
+.brand {
+  height: 76px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  color: #fcfcfc;
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--brand-yellow);
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
+.brand-title {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.brand-subtitle {
+  margin-top: 3px;
+  color: #cce4e4;
+  font-size: 12px;
+}
+
+.admin-header {
+  height: 64px;
+  padding: 0 24px;
+  background: var(--panel-bg);
+  border-bottom: 1px solid var(--soft-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header-title {
+  font-weight: 800;
+}
+
+.admin-profile {
+  line-height: 1.15;
+  font-size: 14px;
+  min-width: 90px;
+}
+
+.admin-profile span {
+  color: var(--brand-teal);
+  font-size: 12px;
+}
+
+.admin-content {
+  padding: 24px;
+}
+
+.page-header {
+  margin-bottom: 18px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.page-header p {
+  margin: 6px 0 0;
+  color: var(--brand-teal);
+}
+
+.page-header-extra {
+  flex-shrink: 0;
+}
+
+.toolbar {
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.metric-card {
+  background: var(--panel-bg);
+  border: 1px solid var(--soft-border);
+  border-radius: 8px;
+  padding: 18px;
+}
+
+.metric-label {
+  color: var(--brand-teal);
+  font-size: 13px;
+}
+
+.metric-value {
+  margin-top: 8px;
+  font-size: 28px;
+  font-weight: 850;
+  line-height: 1.1;
+}
+
+.content-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(360px, 0.75fr);
+  gap: 18px;
+}
+
+.panel-card {
+  border: 1px solid var(--soft-border);
+}
+
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(420px, 0.9fr) minmax(520px, 1.1fr);
+  background: var(--app-bg);
+}
+
+.login-aside {
+  padding: 56px;
+  background: var(--brand-ink);
+  color: #fcfcfc;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.login-aside h1 {
+  margin: 28px 0 16px;
+  font-size: 38px;
+  line-height: 1.1;
+}
+
+.login-aside p {
+  color: #d8e4e4;
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.login-badge {
+  display: inline-flex;
+  width: fit-content;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--brand-yellow);
+  color: var(--text-main);
+  font-weight: 800;
+}
+
+.login-form-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+}
+
+.login-card {
+  width: 420px;
+  border: 1px solid var(--soft-border);
+}
+
+@media (max-width: 1100px) {
+  .metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .content-grid {
+    grid-template-columns: 1fr;
+  }
+}

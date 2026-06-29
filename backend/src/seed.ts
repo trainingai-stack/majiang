@@ -40,6 +40,83 @@ async function main() {
 
   console.log(`创建了 ${users.length} 个 C 端用户`)
 
+  const blankUsersData = [
+    { phone: '13800138998' },
+    { phone: '13800138999' }
+  ]
+
+  const blankUsers = await Promise.all(
+    blankUsersData.map((u) =>
+      prisma.user.upsert({
+        where: { phone: u.phone },
+        update: {
+          password: passwordHash,
+          nickname: null,
+          avatar: null,
+          gender: null,
+          age: null,
+          region: null,
+          bio: null,
+          realName: null,
+          idCard: null,
+          isVerified: false,
+          isAvatarVerified: false,
+          role: 'USER',
+          creditScore: 100,
+          gamePreference: null,
+          skillLevel: 'BEGINNER',
+          personalityTags: null,
+          playStyleTags: null,
+          activeTimeTags: null,
+          preferredGameTypes: null,
+          lifestyleTags: null,
+          totalGames: 0,
+          winCount: 0,
+          totalScore: 0,
+          openid: null,
+          unionid: null,
+          platform: null
+        },
+        create: {
+          phone: u.phone,
+          password: passwordHash
+        }
+      })
+    )
+  )
+
+  console.log(`创建了 ${blankUsers.length} 个白号测试账号`)
+
+  const merchantPhotoUrls = [
+    'https://s3-ap-northeast-1.amazonaws.com/marchao.dev/c8d1c5a7a9fe54d02789afc9ffd3e62869c08df4_20260204.jpg',
+    'https://s3-ap-northeast-1.amazonaws.com/marchao.dev/db20bb91317911e93bb79eab5d26bb9f2f696016_.jpg',
+    'https://s3-ap-northeast-1.amazonaws.com/marchao.dev/bf08e1d2c281f031bcc5bc171f0adaf265321b7asigma-1.jpg',
+    'https://ascii.jp/img/2024/12/18/4135618/xl/e203aa28c18af271.jpg',
+    'https://ascii.jp/img/2024/12/18/4135620/xl/cc3c98de21ed9734.jpg',
+    'https://ascii.jp/img/2024/12/18/4135615/xl/0f7a364532ad90c5.jpg'
+  ]
+
+  const roomPhotoUrls = [
+    'https://s3-ap-northeast-1.amazonaws.com/marchao.dev/e75fd662ba803eff3edc5af8ab0fd4c482a2d4da_.jpg',
+    'https://s3-ap-northeast-1.amazonaws.com/marchao.dev/b12d69bb94974f4158b0a0d1762f31ad5d2d70fd_.jpg',
+    'https://s3-ap-northeast-1.amazonaws.com/marchao.dev/0241556070f958ae16f36badeb986bf0ebb32748_20210201.jpg',
+    'https://s3-ap-northeast-1.amazonaws.com/marchao.dev/202ed0b1824a76677a9e439890f2ddba3ca2bb56_.jpg',
+    'https://s3-ap-northeast-1.amazonaws.com/marchao.dev/275fa8f53a909ea39b651bead572b771a6a92bc2a9f4bf8071083b2eed5eed7c87e9e4330045c6eb1.jpg',
+    'https://s3-ap-northeast-1.amazonaws.com/marchao.dev/d2352569f03ca103d798284ab49930578813a81c698668ddf2a533cf139623aacf75494612f98ff62.jpg',
+    'https://s3-ap-northeast-1.amazonaws.com/marchao.dev/e1989bc7e85268b9ea3e14e49324748eca9339bechi-1.jpg',
+    'https://s3-ap-northeast-1.amazonaws.com/marchao.dev/86f3c14a3ccb9887a8812aa1e26dc53b8f1f34edchi-2.jpg',
+    'https://s3-ap-northeast-1.amazonaws.com/marchao.dev/e06d9683c3d468d75d67dc9adcfe14dcff467643_.jpg',
+    'https://s3-ap-northeast-1.amazonaws.com/marchao.dev/62c4bfdb8acc71bed94cbd50442d8a2f362e4107_.jpg',
+    'https://s3-ap-northeast-1.amazonaws.com/marchao.dev/b95aa2c6ff29a97ce05af6e7040c65fbb0fffc47S_47308851.jpg',
+    'https://s3-ap-northeast-1.amazonaws.com/marchao.dev/7c21646b925dc3a53fa576b2e8d1972fe0188c0c_.jpg',
+    'https://ascii.jp/img/2024/12/18/4135617/xl/21584abf8c0ac39b.jpg',
+    'https://ascii.jp/img/2024/12/18/4135623/xl/38597a260b4809b5.jpg',
+    'https://ascii.jp/img/2024/12/18/4135621/xl/bb809f684807eec6.jpg',
+    'https://ascii.jp/img/2024/12/18/4135622/xl/09092d155f67be5b.jpg',
+    'https://ascii.jp/img/2024/12/18/4135616/xl/af6699d0cce3df3e.jpg',
+    'https://ascii.jp/img/2024/12/18/4135619/xl/3bd70928ceee5946.jpg'
+  ]
+
   const merchantsData = [
     { userPhone: '13900139001', nickname: '欢乐棋牌室', name: '欢乐棋牌室（朝阳店）', address: '北京市朝阳区建国路88号', latitude: 39.9087, longitude: 116.4716, contactPhone: '010-88888888', businessHours: '09:00-24:00', rating: 4.8, reviewCount: 56, description: '环境优雅，设施齐全，提供茶水小吃，是您休闲娱乐的好去处' },
     { userPhone: '13900139002', nickname: '雀友棋牌室', name: '雀友棋牌室（海淀店）', address: '北京市海淀区中关村大街66号', latitude: 39.9841, longitude: 116.3074, contactPhone: '010-66666666', businessHours: '10:00-02:00', rating: 4.5, reviewCount: 32, description: '专业麻将馆，全自动麻将机，环境舒适' },
@@ -53,12 +130,14 @@ async function main() {
     merchantsData.map((m, index) =>
       prisma.user.upsert({
         where: { phone: m.userPhone },
-        update: {},
+        update: {
+          avatar: merchantPhotoUrls[index % merchantPhotoUrls.length]
+        },
         create: {
           phone: m.userPhone,
           password: passwordHash,
           nickname: m.nickname,
-          avatar: `https://api.dicebear.com/7.x/identicon/svg?seed=merchant${index + 1}`,
+          avatar: merchantPhotoUrls[index % merchantPhotoUrls.length],
           role: 'MERCHANT',
           creditScore: 100
         }
@@ -70,11 +149,23 @@ async function main() {
     merchantsData.map((m, index) =>
       prisma.merchant.upsert({
         where: { userId: merchantUsers[index].id },
-        update: {},
+        update: {
+          logo: merchantPhotoUrls[index % merchantPhotoUrls.length],
+          images: [
+            merchantPhotoUrls[index % merchantPhotoUrls.length],
+            roomPhotoUrls[(index * 3) % roomPhotoUrls.length],
+            roomPhotoUrls[(index * 3 + 1) % roomPhotoUrls.length]
+          ].join(',')
+        },
         create: {
           userId: merchantUsers[index].id,
           name: m.name,
-          logo: `https://api.dicebear.com/7.x/identicon/svg?seed=merchant${index + 1}`,
+          logo: merchantPhotoUrls[index % merchantPhotoUrls.length],
+          images: [
+            merchantPhotoUrls[index % merchantPhotoUrls.length],
+            roomPhotoUrls[(index * 3) % roomPhotoUrls.length],
+            roomPhotoUrls[(index * 3 + 1) % roomPhotoUrls.length]
+          ].join(','),
           description: m.description,
           address: m.address,
           latitude: m.latitude,
@@ -115,21 +206,29 @@ async function main() {
   ]
 
   const rooms = await Promise.all(
-    roomsData.map((r, index) =>
-      prisma.room.create({
-        data: {
-          merchantId: merchants[r.merchantIndex].id,
-          name: r.name,
-          capacity: r.capacity,
-          facilities: r.facilities,
-          hourlyPrice: r.hourlyPrice,
-          sessionPrice: r.sessionPrice,
-          status: r.status as any,
-          description: `${r.name}，环境舒适，设施齐全`,
-          images: `https://api.dicebear.com/7.x/shapes/svg?seed=room${index + 1}`
-        }
+    roomsData.map(async (r, index) => {
+      const data = {
+        merchantId: merchants[r.merchantIndex].id,
+        name: r.name,
+        capacity: r.capacity,
+        facilities: r.facilities,
+        hourlyPrice: r.hourlyPrice,
+        sessionPrice: r.sessionPrice,
+        status: r.status as any,
+        description: `${r.name}，环境舒适，设施齐全`,
+        images: [
+          roomPhotoUrls[index % roomPhotoUrls.length],
+          roomPhotoUrls[(index + 7) % roomPhotoUrls.length]
+        ].join(',')
+      }
+      const existingRoom = await prisma.room.findFirst({
+        where: { merchantId: data.merchantId, name: data.name }
       })
-    )
+
+      return existingRoom
+        ? prisma.room.update({ where: { id: existingRoom.id }, data })
+        : prisma.room.create({ data })
+    })
   )
 
   console.log(`创建了 ${rooms.length} 个房间`)

@@ -5,9 +5,9 @@
 }
 
 .reviews-page .header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: #003030;
   padding: 40px 30px;
-  color: #fff;
+  color: #fcfcfc;
 }
 
 .reviews-page .header .title {
@@ -27,11 +27,12 @@
 }
 
 .reviews-page .review-card {
-  background: #fff;
-  border-radius: 16px;
+  background: #fcfcfc;
+  border-radius: 20px;
   padding: 24px;
   margin-bottom: 20px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+  border: 1px solid #e4f0f0;
+  box-shadow: 0 10px 24px rgba(0, 48, 48, 0.05);
 }
 
 .reviews-page .review-header {
@@ -56,17 +57,17 @@
 .reviews-page .user-name {
   font-size: 28px;
   font-weight: 500;
-  color: #333;
+  color: #181818;
 }
 
 .reviews-page .review-time {
   font-size: 22px;
-  color: #999;
+  color: #60909c;
 }
 
 .reviews-page .rating-section {
   padding: 16px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid #e4f0f0;
 }
 
 .reviews-page .rating-row {
@@ -77,7 +78,7 @@
 
 .reviews-page .rating-label {
   font-size: 24px;
-  color: #666;
+  color: #60909c;
   width: 120px;
 }
 
@@ -88,11 +89,11 @@
 
 .reviews-page .star {
   font-size: 28px;
-  color: #e0e0e0;
+  color: #cce4e4;
 }
 
 .reviews-page .star.active {
-  color: #fbbf24;
+  color: #f0f0a8;
 }
 
 .reviews-page .comment-section {
@@ -101,26 +102,27 @@
 
 .reviews-page .comment-text {
   font-size: 26px;
-  color: #333;
+  color: #181818;
   line-height: 1.6;
 }
 
 .reviews-page .reply-section {
-  background: #f9f9f9;
-  border-radius: 12px;
+  background: #f0fcfc;
+  border-radius: 16px;
   padding: 16px;
   margin-top: 12px;
+  border: 1px solid #e4f0f0;
 }
 
 .reviews-page .reply-label {
   font-size: 24px;
-  color: #667eea;
+  color: #003030;
   font-weight: 500;
 }
 
 .reviews-page .reply-text {
   font-size: 24px;
-  color: #666;
+  color: #60909c;
   margin-top: 8px;
   display: block;
 }
@@ -138,12 +140,12 @@
 
 .reviews-page .empty-text {
   font-size: 28px;
-  color: #999;
+  color: #60909c;
 }
 
 .reviews-page .loading {
   text-align: center;
   padding: 100px 0;
-  color: #999;
+  color: #60909c;
   font-size: 28px;
 }
